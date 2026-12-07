@@ -159,9 +159,8 @@ Where an item's starting value comes from is a whole topic of its own — see
 | `name` | `str` | `required` | What the block is called. |
 | `content` | `str` | `''` | The instructions themselves. |
 | `id` | `str` | `auto` | The id `MODIFY_INSTRUCTION_BLOCK` names it by. |
-| `selectedAIProfiles` | `Optional[list[str]]` | `None` | Restricts the block to just these AI profiles. |
-| `excludedAIProfiles` | `Optional[list[str]]` | `None` | Restricts the block to
-exclude these AI proifiles. |
+| `selectedAIProfiles` | `Optional[list[str]]` | `None` | Restricts the block to these AI profiles, by id — `smilodon`, `lynx-thinking`, `caracal-2` and so on; the set the engine offers changes over time. Anything else is filtered out on import, and `World.enableAISpecificInstructionBlocks` must be on. |
+| `excludedAIProfiles` | `Optional[list[str]]` | `None` | The inverse: the block applies to every AI profile except these. Set this or `selectedAIProfiles`, not both — the editor offers one or the other. |
 
 ### `LoreBookEntry`
 
@@ -232,7 +231,7 @@ a parsed group's raw sub-dicts are built out on construction — and the owning 
 | `triggerOnStartOfGame` | `Optional[bool]` | `None` | Fires once, before the first turn. |
 | `triggerMidGame` | `Optional[bool]` | `None` | Lets a start-of-game trigger fire on later turns too. Only meaningful alongside `triggerOnStartOfGame` — on its own it does nothing. |
 | `canTriggerMoreThanOnce` | `Optional[bool]` | `None` | Lets it fire again; otherwise it fires once ever. |
-| `cooldownTurns` | `Optional[str]` | `None` | Turns to wait before it may fire again — a number or a `$`-expression yielding one. |
+| `cooldownTurns` | `Optional[str]` | `None` | Turns to wait before it may fire again — a number or a `$`-expression yielding one, as a string: `"3"`, `"$party.count()"`. Only meaningful alongside `canTriggerMoreThanOnce`. |
 
 ### `World`
 
@@ -257,7 +256,7 @@ a parsed group's raw sub-dicts are built out on construction — and the owning 
 | `imageStyleCharacterPost` | `str` | `''` | Text appended to every character image prompt. |
 | `imageStyleNonCharacterPre` | `str` | `''` | Text prepended to every scene image prompt. |
 | `imageStyleNonCharacterPost` | `str` | `''` | Text appended to every scene image prompt. |
-| `imageStylePromptRewriting` | `Optional[bool]` | `None` | Lets the image model rewrite the prompt before drawing. |
+| `imageStylePromptRewriting` | `Optional[bool]` | `None` | Lets the image model rewrite the prompt before drawing (the editor's "Prompt upscaling"). Only the `gryphon` model does; omitted unless set. |
 | `imageStyleFilters` | `list[ImageStyleFilter]` | `[]` | Steps applied, in order, to every picture the style draws — see `ImageStyleFilter`. Omitted when empty. |
 | `nsfw` | `bool` | `False` | Flags the world as adult. |
 | `mature` | `bool` | `False` | Flags mature-but-not-adult content. |
@@ -414,7 +413,7 @@ How an `ON_TRACKED_ITEM` condition matches its required value. The engine writes
 | `CHANGE_MAIN_INSTRUCTIONS` | `effectChangeMainInstructions` | Rewrites the main instructions. | `iw.TriggerEffect(type=iw.EffectType.CHANGE_MAIN_INSTRUCTIONS, data="I am now the hunted, not the hunter.")` |
 | `MODIFY_INSTRUCTION_BLOCK` | `effectModifyInstructionBlock` | Rewrites a block's text. | `iw.TriggerEffect(type=iw.EffectType.MODIFY_INSTRUCTION_BLOCK, data={"id": rules.id, "content": "Be terse. Never explain the magic."})` |
 | `CHANGE_AUTHOR_STYLE` | `effectChangeAuthorStyle` | Rewrites the author-style voice. | `iw.TriggerEffect(type=iw.EffectType.CHANGE_AUTHOR_STYLE, data="Terse, clipped, hard-boiled.")` |
-| `CHANGE_SPECIALIST_INSTRUCTIONS` | `effectChangeSpecialistInstructions` | Rewrites any of the description, evaluation and summary requests and the video prompt instructions. | `iw.TriggerEffect(type=iw.EffectType.CHANGE_SPECIALIST_INSTRUCTIONS, data={"overrideDescription": True, "descriptionRequest": "Describe each scene in two sentences, no more.", "overrideEvaluation": False, "evaluationRequest": "", "overrideSummary": False, "summaryRequest": ""})` |
+| `CHANGE_SPECIALIST_INSTRUCTIONS` | `effectChangeSpecialistInstructions` | Rewrites any of the description, evaluation and summary requests and the video prompt instructions. Each is replaced only when its `override*` flag is true; the description, evaluation and summary flags are required. Replaced `effectChangeDescriptionInstructions` in schema 2.6. | `iw.TriggerEffect(type=iw.EffectType.CHANGE_SPECIALIST_INSTRUCTIONS, data={"overrideDescription": True, "descriptionRequest": "Describe each scene in two sentences, no more.", "overrideEvaluation": False, "evaluationRequest": "", "overrideSummary": False, "summaryRequest": ""})` |
 | `CHANGE_OBJECTIVE` | `effectChangeObjective` | Rewrites the on-screen goal. | `iw.TriggerEffect(type=iw.EffectType.CHANGE_OBJECTIVE, data="Escape the city before dawn.")` |
 | `CHANGE_BACKGROUND` | `effectChangeBackground` | Rewrites the background. | `iw.TriggerEffect(type=iw.EffectType.CHANGE_BACKGROUND, data="A drowned city, ruled by salvage crews.")` |
 | `CHANGE_FIRST_ACTION` | `effectChangeFirstAction` | Rewrites `firstInput`, before the first turn. | `iw.TriggerEffect(type=iw.EffectType.CHANGE_FIRST_ACTION, data="I wake to alarms.")` |
@@ -426,7 +425,7 @@ How an `ON_TRACKED_ITEM` condition matches its required value. The engine writes
 | `CHANGE_OTHER_CHARACTERS` | `effectChangeOtherCharacters` | Adds, rewrites or removes an NPC. `data` is `{character, action, npc}` — `character` names the one to act on (`None` when adding, as there is nothing to match yet), `action` is an `NPCAction`, and `npc` is the whole NPC as it should end up. | `iw.TriggerEffect(type=iw.EffectType.CHANGE_OTHER_CHARACTERS, data={"character": ferryman.name, "action": iw.NPCAction.MODIFY, "npc": {"id": ferryman.id, "name": ferryman.name, "detail": "He speaks now."}})` |
 | `SET_TRACKED_ITEM_VALUE` | `effectSetTrackedItemValue` | Writes a tracked item. `data` is `{action, newValue, replaceWith, trackedItemID, path, updateMode, listExpression, targetExpression}`; the `action` decides how — see `TrackedItemAction`. | `set_tracked_item(mood, "uneasy")` |
 | `RUN_SCRIPT` | `effectRunScript` | Runs a `$`-script block. | `iw.TriggerEffect(type=iw.EffectType.RUN_SCRIPT, data="for each $m in $roster.party\n  $m.hp += 5")` |
-| `FIRE_RANDOM_TRIGGER` | `effectFireRandomTrigger` | Fires one of the listed triggers at random, in proportion to its whole-number `weight`. | `iw.TriggerEffect(type=iw.EffectType.FIRE_RANDOM_TRIGGER, data=[{"id": ambush.id, "weight": 2}, {"id": storm.id, "weight": 1}, {"id": "nothing", "weight": 1}])` |
+| `FIRE_RANDOM_TRIGGER` | `effectFireRandomTrigger` | Fires one of the listed triggers at random, in proportion to its whole-number `weight`; a weight of 0 switches an option off. The id `"nothing"` is the editor's *Do Nothing* option. (Before schema 2.5 `data` was the bare list of ids.) | `iw.TriggerEffect(type=iw.EffectType.FIRE_RANDOM_TRIGGER, data=[{"id": ambush.id, "weight": 2}, {"id": storm.id, "weight": 1}, {"id": "nothing", "weight": 1}])` |
 | `MODIFY_KEYWORD_BLOCK` | `effectModifyKeywordBlock` | The same for a lorebook entry, and rewrites its keywords too. | `iw.TriggerEffect(type=iw.EffectType.MODIFY_KEYWORD_BLOCK, data={"id": dragons.id, "content": "They are awake now.", "keywords": ["dragon", "wyrm"]})` |
 | `ENDS_GAME` | `effectEndsGame` | Ends the game. `data` is the `can_continue` value — `False` is a hard ending. | `iw.TriggerEffect(type=iw.EffectType.ENDS_GAME, data=False)` |
 | `MODIFY_TRACKED_ITEM_DETAILS` | `effectModifyTrackedItemDetails` | Changes an item's own name / description / visibility / update instructions / auto-update. Each field you change needs its `override*` flag set alongside it. | `iw.TriggerEffect(type=iw.EffectType.MODIFY_TRACKED_ITEM_DETAILS, data={"trackedItemID": mood.id, "overrideName": True, "name": "Temper"})` |
@@ -445,8 +444,8 @@ How an `ON_TRACKED_ITEM` condition matches its required value. The engine writes
 | `ON_TRACKED_ITEM` | `triggerOnTrackedItem` | Reads a tracked item. `data` is `{inequality, requiredValue, trackedItemID, textComparison}`. `textComparison` is **required** (`"contains"` / `"does_not_contain"`) — a condition without it is dropped on import. Text items have *no* exact match, only contains. `tracked_item_is` fills it in for you — `"contains"` unless you pass `text_comparison`. | `tracked_item_is(mood, "uneasy")` |
 | `ON_RANDOM_CHANCE` | `triggerOnRandomChance` | Fires that percent of the time. The percentage is a **string**. | `iw.TriggerCondition(type=iw.ConditionType.ON_RANDOM_CHANCE, category="condition", data="37")` |
 | `ON_PAW_SCRIPT` | `triggerOnPawScript` | Fires when a `$`-expression is true. | `iw.TriggerCondition(type=iw.ConditionType.ON_PAW_SCRIPT, category="condition", data="$roster.party.count()>0")` |
-| `PREREQS` | `triggerPrereqs` | Fires only once the listed triggers have fired. | `iw.TriggerCondition(type=iw.ConditionType.PREREQS, category="condition", data={"prereqs": [ambush.id], "firedThisTurn": False})` |
-| `BLOCKERS` | `triggerBlockers` | Fires only if none of the listed triggers have fired. | `iw.TriggerCondition(type=iw.ConditionType.BLOCKERS, category="condition", data={"blockers": [storm.id], "firedThisTurn": True})` |
+| `PREREQS` | `triggerPrereqs` | Fires only once the listed triggers have. `data` is `{prereqs, firedThisTurn}`: the trigger ids, and whether only firings this turn count. A start-of-game trigger must leave `firedThisTurn` false. (Before schema 2.4 it was the bare list of ids.) | `iw.TriggerCondition(type=iw.ConditionType.PREREQS, category="condition", data={"prereqs": [ambush.id], "firedThisTurn": False})` |
+| `BLOCKERS` | `triggerBlockers` | Fires only if none of the listed triggers have. `data` is `{blockers, firedThisTurn}`, as for `PREREQS`. A trigger cannot be both a prerequisite and a blocker of the same trigger, nor block itself. (Before schema 2.4 it was the bare list of ids.) | `iw.TriggerCondition(type=iw.ConditionType.BLOCKERS, category="condition", data={"blockers": [storm.id], "firedThisTurn": True})` |
 
 Every leaf condition carries `category="condition"`; the helpers set it for you. A **logic group** is a
 condition with no `type` at all — `category="logic"` and an `operator` — whose `data` is a list of
