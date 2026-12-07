@@ -45,6 +45,26 @@ JSON; or parse engine JSON back with `World.from_json()`.
 | `sharing` | `bool` | `True` | Whether others may share it on. |
 | `editing` | `bool` | `True` | Whether others may edit their own copy. |
 
+### `ImageStyleFilter`
+
+One step applied to every picture the world's image style draws. Which settings apply depends on `type`; the rest stay None and are stripped. Numbers are 1 for unchanged unless noted.
+
+| attribute | type | default | what it's for |
+|---|---|---|---|
+| `type` | `ImageFilterType` | `required` | Which filter — see `ImageFilterType`. Only the settings for that type apply. |
+| `brightness` | `Optional[float]` | `None` | `COLOUR`: 0.5–1.5. |
+| `contrast` | `Optional[float]` | `None` | `COLOUR`: 0.5–1.5. |
+| `saturation` | `Optional[float]` | `None` | `COLOUR`: 0–2. 0 is grey. |
+| `colour` | `Optional[str]` | `None` | `TINT`: the color, as `#rrggbb`. |
+| `strength` | `Optional[float]` | `None` | `TINT`: 0–1. |
+| `red` | `Optional[float]` | `None` | `RGB_BALANCE`: 0–2. 0 takes the channel out. |
+| `green` | `Optional[float]` | `None` | `RGB_BALANCE`: 0–2. |
+| `blue` | `Optional[float]` | `None` | `RGB_BALANCE`: 0–2. |
+| `mode` | `Optional[FaceUpscaleMode]` | `None` | `FACE_UPSCALE`: see `FaceUpscaleMode`. |
+
+The engine tidies filters on import: each number is clamped to its range and rounded to two places, and
+only the first filter of each type is kept. A value outside that comes back changed on export.
+
 ### `VideoPromptInstructions`
 
 | attribute | type | default | what it's for |
@@ -139,7 +159,9 @@ Where an item's starting value comes from is a whole topic of its own — see
 | `name` | `str` | `required` | What the block is called. |
 | `content` | `str` | `''` | The instructions themselves. |
 | `id` | `str` | `auto` | The id `MODIFY_INSTRUCTION_BLOCK` names it by. |
-| `selectedAIProfiles` | `Optional[list[str]]` | `None` | Restricts the block to particular AI profiles — `dolphin`, `puma`, `smilodon`, `lynx`, `massivecat`, `caracal`, `smilodon-thinking`. Anything else is filtered out on import, and `World.enableAISpecificInstructionBlocks` must be on. |
+| `selectedAIProfiles` | `Optional[list[str]]` | `None` | Restricts the block to just these AI profiles. |
+| `excludedAIProfiles` | `Optional[list[str]]` | `None` | Restricts the block to
+exclude these AI proifiles. |
 
 ### `LoreBookEntry`
 
@@ -203,13 +225,14 @@ a parsed group's raw sub-dicts are built out on construction — and the owning 
 | attribute | type | default | what it's for |
 |---|---|---|---|
 | `name` | `str` | `required` | What this event is called. Yours, not the engine's. |
-| `id` | `str` | `auto` | The id other triggers name it by, in `PREREQS` and `FIRE_RANDOM_TRIGGER`. |
+| `id` | `str` | `auto` | The id other triggers name it by, in `PREREQS`, `BLOCKERS` and `FIRE_RANDOM_TRIGGER`. |
 | `triggerEffects` | `list[TriggerEffect]` | `[]` | What happens when it fires. |
 | `triggerConditions` | `list[TriggerCondition]` | `[]` | What has to hold for it to fire. |
 | `advancedLogic` | `Optional[bool]` | `None` | Required before a condition may be a logic group. |
 | `triggerOnStartOfGame` | `Optional[bool]` | `None` | Fires once, before the first turn. |
 | `triggerMidGame` | `Optional[bool]` | `None` | Lets a start-of-game trigger fire on later turns too. Only meaningful alongside `triggerOnStartOfGame` — on its own it does nothing. |
 | `canTriggerMoreThanOnce` | `Optional[bool]` | `None` | Lets it fire again; otherwise it fires once ever. |
+| `cooldownTurns` | `Optional[str]` | `None` | Turns to wait before it may fire again — a number or a `$`-expression yielding one. |
 
 ### `World`
 
@@ -234,10 +257,12 @@ a parsed group's raw sub-dicts are built out on construction — and the owning 
 | `imageStyleCharacterPost` | `str` | `''` | Text appended to every character image prompt. |
 | `imageStyleNonCharacterPre` | `str` | `''` | Text prepended to every scene image prompt. |
 | `imageStyleNonCharacterPost` | `str` | `''` | Text appended to every scene image prompt. |
+| `imageStylePromptRewriting` | `Optional[bool]` | `None` | Lets the image model rewrite the prompt before drawing. |
+| `imageStyleFilters` | `list[ImageStyleFilter]` | `[]` | Steps applied, in order, to every picture the style draws — see `ImageStyleFilter`. Omitted when empty. |
 | `nsfw` | `bool` | `False` | Flags the world as adult. |
 | `mature` | `bool` | `False` | Flags mature-but-not-adult content. |
 | `contentWarnings` | `str` | `''` | Warnings shown before play. |
-| `enableAISpecificInstructionBlocks` | `bool` | `False` | Lets blocks target particular AI profiles — required for `InstructionBlock.selectedAIProfiles` to do anything. |
+| `enableAISpecificInstructionBlocks` | `bool` | `False` | Lets blocks target particular AI profiles — required for `InstructionBlock.selectedAIProfiles` or `excludedAIProfiles` to do anything. |
 | `previewImage` | `str` | `''` | The cover image. |
 | `fullSizePreviewImage` | `str` | `''` | The cover image at full resolution. |
 | `previewImageOptions` | `list[str]` | `[]` | Every generated cover candidate. |
@@ -249,11 +274,12 @@ a parsed group's raw sub-dicts are built out on construction — and the owning 
 | `allowChangeCharacterName` | `bool` | `True` | Lets the player rename their character. |
 | `allowChangeCharacterDescription` | `bool` | `True` | Lets the player rewrite their character's description. |
 | `allowChangeCharacterSkills` | `bool` | `False` | Lets the player adjust starting skills. |
+| `allowUnlimitedSkillPoints` | `bool` | `False` | Drops the point budget when the player adjusts skills, so any skill can be set to any level. Only meaningful alongside `allowChangeCharacterSkills`; omitted unless set. |
 | `allowChangeCharacterItemValues` | `bool` | `False` | Lets the player set per-character tracked-item values. |
 | `allowChangeCharacterPortrait` | `bool` | `True` | Lets the player pick a different supplied portrait. |
 | `allowChangeCharacterNewPortrait` | `bool` | `True` | Lets the player generate a fresh portrait. |
 | `evaluationRequest` | `str` | `''` | Instructions for how the AI should judge the player's turn. |
-| `schemaVersion` | `Optional[float]` | `2.4` | The world-format version this world is written to. |
+| `schemaVersion` | `Optional[float]` | `2.6` | The world-format version this world is written to. |
 | `skills` | `list[str]` | `[]` | The named skills characters have. |
 | `hideSkillSystem` | `bool` | `False` | Hides skills from the player entirely. |
 | `showPawScriptButtons` | `bool` | `False` | Shows the PawScript (`$`-script) buttons. Omitted unless set, so the engine keeps its own default. |
@@ -388,7 +414,7 @@ How an `ON_TRACKED_ITEM` condition matches its required value. The engine writes
 | `CHANGE_MAIN_INSTRUCTIONS` | `effectChangeMainInstructions` | Rewrites the main instructions. | `iw.TriggerEffect(type=iw.EffectType.CHANGE_MAIN_INSTRUCTIONS, data="I am now the hunted, not the hunter.")` |
 | `MODIFY_INSTRUCTION_BLOCK` | `effectModifyInstructionBlock` | Rewrites a block's text. | `iw.TriggerEffect(type=iw.EffectType.MODIFY_INSTRUCTION_BLOCK, data={"id": rules.id, "content": "Be terse. Never explain the magic."})` |
 | `CHANGE_AUTHOR_STYLE` | `effectChangeAuthorStyle` | Rewrites the author-style voice. | `iw.TriggerEffect(type=iw.EffectType.CHANGE_AUTHOR_STYLE, data="Terse, clipped, hard-boiled.")` |
-| `CHANGE_DESCRIPTION_INSTRUCTIONS` | `effectChangeDescriptionInstructions` | Rewrites the description-request instructions. | `iw.TriggerEffect(type=iw.EffectType.CHANGE_DESCRIPTION_INSTRUCTIONS, data="Describe each scene in two sentences, no more.")` |
+| `CHANGE_SPECIALIST_INSTRUCTIONS` | `effectChangeSpecialistInstructions` | Rewrites any of the description, evaluation and summary requests and the video prompt instructions. | `iw.TriggerEffect(type=iw.EffectType.CHANGE_SPECIALIST_INSTRUCTIONS, data={"overrideDescription": True, "descriptionRequest": "Describe each scene in two sentences, no more.", "overrideEvaluation": False, "evaluationRequest": "", "overrideSummary": False, "summaryRequest": ""})` |
 | `CHANGE_OBJECTIVE` | `effectChangeObjective` | Rewrites the on-screen goal. | `iw.TriggerEffect(type=iw.EffectType.CHANGE_OBJECTIVE, data="Escape the city before dawn.")` |
 | `CHANGE_BACKGROUND` | `effectChangeBackground` | Rewrites the background. | `iw.TriggerEffect(type=iw.EffectType.CHANGE_BACKGROUND, data="A drowned city, ruled by salvage crews.")` |
 | `CHANGE_FIRST_ACTION` | `effectChangeFirstAction` | Rewrites `firstInput`, before the first turn. | `iw.TriggerEffect(type=iw.EffectType.CHANGE_FIRST_ACTION, data="I wake to alarms.")` |
@@ -400,7 +426,7 @@ How an `ON_TRACKED_ITEM` condition matches its required value. The engine writes
 | `CHANGE_OTHER_CHARACTERS` | `effectChangeOtherCharacters` | Adds, rewrites or removes an NPC. `data` is `{character, action, npc}` — `character` names the one to act on (`None` when adding, as there is nothing to match yet), `action` is an `NPCAction`, and `npc` is the whole NPC as it should end up. | `iw.TriggerEffect(type=iw.EffectType.CHANGE_OTHER_CHARACTERS, data={"character": ferryman.name, "action": iw.NPCAction.MODIFY, "npc": {"id": ferryman.id, "name": ferryman.name, "detail": "He speaks now."}})` |
 | `SET_TRACKED_ITEM_VALUE` | `effectSetTrackedItemValue` | Writes a tracked item. `data` is `{action, newValue, replaceWith, trackedItemID, path, updateMode, listExpression, targetExpression}`; the `action` decides how — see `TrackedItemAction`. | `set_tracked_item(mood, "uneasy")` |
 | `RUN_SCRIPT` | `effectRunScript` | Runs a `$`-script block. | `iw.TriggerEffect(type=iw.EffectType.RUN_SCRIPT, data="for each $m in $roster.party\n  $m.hp += 5")` |
-| `FIRE_RANDOM_TRIGGER` | `effectFireRandomTrigger` | Fires one of the listed triggers at random. | `iw.TriggerEffect(type=iw.EffectType.FIRE_RANDOM_TRIGGER, data=[ambush.id, storm.id])` |
+| `FIRE_RANDOM_TRIGGER` | `effectFireRandomTrigger` | Fires one of the listed triggers at random, in proportion to its whole-number `weight`. | `iw.TriggerEffect(type=iw.EffectType.FIRE_RANDOM_TRIGGER, data=[{"id": ambush.id, "weight": 2}, {"id": storm.id, "weight": 1}, {"id": "nothing", "weight": 1}])` |
 | `MODIFY_KEYWORD_BLOCK` | `effectModifyKeywordBlock` | The same for a lorebook entry, and rewrites its keywords too. | `iw.TriggerEffect(type=iw.EffectType.MODIFY_KEYWORD_BLOCK, data={"id": dragons.id, "content": "They are awake now.", "keywords": ["dragon", "wyrm"]})` |
 | `ENDS_GAME` | `effectEndsGame` | Ends the game. `data` is the `can_continue` value — `False` is a hard ending. | `iw.TriggerEffect(type=iw.EffectType.ENDS_GAME, data=False)` |
 | `MODIFY_TRACKED_ITEM_DETAILS` | `effectModifyTrackedItemDetails` | Changes an item's own name / description / visibility / update instructions / auto-update. Each field you change needs its `override*` flag set alongside it. | `iw.TriggerEffect(type=iw.EffectType.MODIFY_TRACKED_ITEM_DETAILS, data={"trackedItemID": mood.id, "overrideName": True, "name": "Temper"})` |
@@ -419,7 +445,8 @@ How an `ON_TRACKED_ITEM` condition matches its required value. The engine writes
 | `ON_TRACKED_ITEM` | `triggerOnTrackedItem` | Reads a tracked item. `data` is `{inequality, requiredValue, trackedItemID, textComparison}`. `textComparison` is **required** (`"contains"` / `"does_not_contain"`) — a condition without it is dropped on import. Text items have *no* exact match, only contains. `tracked_item_is` fills it in for you — `"contains"` unless you pass `text_comparison`. | `tracked_item_is(mood, "uneasy")` |
 | `ON_RANDOM_CHANCE` | `triggerOnRandomChance` | Fires that percent of the time. The percentage is a **string**. | `iw.TriggerCondition(type=iw.ConditionType.ON_RANDOM_CHANCE, category="condition", data="37")` |
 | `ON_PAW_SCRIPT` | `triggerOnPawScript` | Fires when a `$`-expression is true. | `iw.TriggerCondition(type=iw.ConditionType.ON_PAW_SCRIPT, category="condition", data="$roster.party.count()>0")` |
-| `PREREQS` | `triggerPrereqs` | Fires only once the listed triggers have. `data` is `{prereqs, firedThisTurn}`: the trigger ids, and a flag the engine exports as `false`. (Before schema 2.4 it was the bare list of ids.) | `iw.TriggerCondition(type=iw.ConditionType.PREREQS, category="condition", data={"prereqs": [ambush.id], "firedThisTurn": False})` |
+| `PREREQS` | `triggerPrereqs` | Fires only once the listed triggers have fired. | `iw.TriggerCondition(type=iw.ConditionType.PREREQS, category="condition", data={"prereqs": [ambush.id], "firedThisTurn": False})` |
+| `BLOCKERS` | `triggerBlockers` | Fires only if none of the listed triggers have fired. | `iw.TriggerCondition(type=iw.ConditionType.BLOCKERS, category="condition", data={"blockers": [storm.id], "firedThisTurn": True})` |
 
 Every leaf condition carries `category="condition"`; the helpers set it for you. A **logic group** is a
 condition with no `type` at all — `category="logic"` and an `operator` — whose `data` is a list of
@@ -439,6 +466,25 @@ iw.TriggerCondition(category="logic", operator=iw.LogicOperator.OR, data=[
 | `AND` | `and` | Every sub-condition must hold. | `iw.TriggerCondition(category="logic", operator=iw.LogicOperator.AND, data=[tracked_item_is(mood, "uneasy"), tracked_item_is(crew, "2", inequality=iw.Inequality.AT_MOST)])` |
 | `OR` | `or` | Any sub-condition may hold. | `iw.TriggerCondition(category="logic", operator=iw.LogicOperator.OR, data=[tracked_item_is(mood, "uneasy"), tracked_item_is(mood, "afraid")])` |
 | `NONE_OF` | `none_of` | No sub-condition may hold — the negation the other two cannot express. Wrapping a single condition in it is how you say *unless*. | `iw.TriggerCondition(category="logic", operator=iw.LogicOperator.NONE_OF, data=[tracked_item_is(mood, "calm")])` |
+
+### `ImageFilterType`
+
+Which step an `ImageStyleFilter` is. The engine keeps at most one of each type, the first listed.
+
+| member | value in the JSON | what it does | example |
+|---|---|---|---|
+| `COLOUR` | `colour` | Brightness, contrast and saturation, each 1 for unchanged. | `iw.ImageStyleFilter(type=iw.ImageFilterType.COLOUR, brightness=1.1, contrast=1.0, saturation=0.8)` |
+| `TINT` | `tint` | Washes the picture with one color, mixed in by `strength`. At full strength the picture is in shades of that color alone. | `iw.ImageStyleFilter(type=iw.ImageFilterType.TINT, colour="#33ff66", strength=0.5)` |
+| `MONOCHROME` | `monochrome` | Black and white. Takes no settings. | `iw.ImageStyleFilter(type=iw.ImageFilterType.MONOCHROME)` |
+| `RGB_BALANCE` | `rgbBalance` | Scales the red, green and blue channels separately, each 1 for unchanged. | `iw.ImageStyleFilter(type=iw.ImageFilterType.RGB_BALANCE, red=1.2, green=1.0, blue=0.8)` |
+| `FACE_UPSCALE` | `faceUpscale` | Face restoration, for character pictures only. Applied as the picture is drawn, so it comes before the other filters wherever it sits in the list. | `iw.ImageStyleFilter(type=iw.ImageFilterType.FACE_UPSCALE, mode=iw.FaceUpscaleMode.NORMAL)` |
+
+### `FaceUpscaleMode`
+
+| member | value in the JSON | what it does | example |
+|---|---|---|---|
+| `NORMAL` | `normal` | Sharpens faces, at the cost of making them a little more generic. | `iw.ImageStyleFilter(type=iw.ImageFilterType.FACE_UPSCALE, mode=iw.FaceUpscaleMode.NORMAL)` |
+| `SMOOTH` | `smooth` | The same, more strongly — faces come out more generic still. | `iw.ImageStyleFilter(type=iw.ImageFilterType.FACE_UPSCALE, mode=iw.FaceUpscaleMode.SMOOTH)` |
 
 ## The functions
 

@@ -91,6 +91,10 @@ The engine fills in extra keys on some payloads that you do not have to write: `
 `SET_TRACKED_ITEM_VALUE` carries four more — `path`, `updateMode`, `listExpression` and
 `targetExpression` — and `set_tracked_item` writes those for you.\
 """,
+    "ImageStyleFilter": """\
+The engine tidies filters on import: each number is clamped to its range and rounded to two places, and
+only the first filter of each type is kept. A value outside that comes back changed on export.\
+""",
     "InitialTrackedItemValue": """\
 One of these exists per character for each `CHARACTER`-mode tracked item — they are not free-form
 overrides you attach at will. See [Initial values](#initial-values-same--character--player).\
@@ -119,10 +123,12 @@ FIELDS = {
         "imageStyleCharacterPost": "Text appended to every character image prompt.",
         "imageStyleNonCharacterPre": "Text prepended to every scene image prompt.",
         "imageStyleNonCharacterPost": "Text appended to every scene image prompt.",
+        "imageStylePromptRewriting": "Lets the image model rewrite the prompt before drawing (the editor's \"Prompt upscaling\"). Only the `gryphon` model does; omitted unless set.",
+        "imageStyleFilters": "Steps applied, in order, to every picture the style draws — see `ImageStyleFilter`. Omitted when empty.",
         "nsfw": "Flags the world as adult.",
         "mature": "Flags mature-but-not-adult content.",
         "contentWarnings": "Warnings shown before play.",
-        "enableAISpecificInstructionBlocks": "Lets blocks target particular AI profiles — required for `InstructionBlock.selectedAIProfiles` to do anything.",
+        "enableAISpecificInstructionBlocks": "Lets blocks target particular AI profiles — required for `InstructionBlock.selectedAIProfiles` or `excludedAIProfiles` to do anything.",
         "previewImage": "The cover image.",
         "fullSizePreviewImage": "The cover image at full resolution.",
         "previewImageOptions": "Every generated cover candidate.",
@@ -134,6 +140,7 @@ FIELDS = {
         "allowChangeCharacterName": "Lets the player rename their character.",
         "allowChangeCharacterDescription": "Lets the player rewrite their character's description.",
         "allowChangeCharacterSkills": "Lets the player adjust starting skills.",
+        "allowUnlimitedSkillPoints": "Drops the point budget when the player adjusts skills, so any skill can be set to any level. Only meaningful alongside `allowChangeCharacterSkills`; omitted unless set.",
         "allowChangeCharacterItemValues": "Lets the player set per-character tracked-item values.",
         "allowChangeCharacterPortrait": "Lets the player pick a different supplied portrait.",
         "allowChangeCharacterNewPortrait": "Lets the player generate a fresh portrait.",
@@ -191,7 +198,7 @@ FIELDS = {
     },
     "TriggerEvent": {
         "name": "What this event is called. Yours, not the engine's.",
-        "id": "The id other triggers name it by, in `PREREQS` and `FIRE_RANDOM_TRIGGER`.",
+        "id": "The id other triggers name it by, in `PREREQS`, `BLOCKERS` and `FIRE_RANDOM_TRIGGER`.",
         "triggerEffects": "What happens when it fires.",
         "triggerConditions": "What has to hold for it to fire.",
         "advancedLogic": "Required before a condition may be a logic group.",
@@ -199,6 +206,7 @@ FIELDS = {
         "triggerMidGame": "Lets a start-of-game trigger fire on later turns too. Only meaningful "
                           "alongside `triggerOnStartOfGame` — on its own it does nothing.",
         "canTriggerMoreThanOnce": "Lets it fire again; otherwise it fires once ever.",
+        "cooldownTurns": "Turns to wait before it may fire again — a number or a `$`-expression yielding one, as a string: `\"3\"`, `\"$party.count()\"`. Only meaningful alongside `canTriggerMoreThanOnce`.",
     },
     "TriggerCondition": {
         "data": "The payload. Its shape depends on `type` — see the condition table.",
@@ -219,7 +227,8 @@ FIELDS = {
         "name": "What the block is called.",
         "content": "The instructions themselves.",
         "id": "The id `MODIFY_INSTRUCTION_BLOCK` names it by.",
-        "selectedAIProfiles": "Restricts the block to particular AI profiles — `dolphin`, `puma`, `smilodon`, `lynx`, `massivecat`, `caracal`, `smilodon-thinking`. Anything else is filtered out on import, and `World.enableAISpecificInstructionBlocks` must be on.",
+        "selectedAIProfiles": "Restricts the block to these AI profiles, by id — `smilodon`, `lynx-thinking`, `caracal-2` and so on; the set the engine offers changes over time. Anything else is filtered out on import, and `World.enableAISpecificInstructionBlocks` must be on.",
+        "excludedAIProfiles": "The inverse: the block applies to every AI profile except these. Set this or `selectedAIProfiles`, not both — the editor offers one or the other.",
     },
     "LoreBookEntry": {
         "name": "What the entry is called.",
@@ -278,6 +287,18 @@ FIELDS = {
     "PermissionsOnceShared": {
         "sharing": "Whether others may share it on.",
         "editing": "Whether others may edit their own copy.",
+    },
+    "ImageStyleFilter": {
+        "type": "Which filter — see `ImageFilterType`. Only the settings for that type apply.",
+        "brightness": "`COLOUR`: 0.5–1.5.",
+        "contrast": "`COLOUR`: 0.5–1.5.",
+        "saturation": "`COLOUR`: 0–2. 0 is grey.",
+        "colour": "`TINT`: the color, as `#rrggbb`.",
+        "strength": "`TINT`: 0–1.",
+        "red": "`RGB_BALANCE`: 0–2. 0 takes the channel out.",
+        "green": "`RGB_BALANCE`: 0–2.",
+        "blue": "`RGB_BALANCE`: 0–2.",
+        "mode": "`FACE_UPSCALE`: see `FaceUpscaleMode`.",
     },
     "VideoPromptInstructions": {
         "videoPlan": "Instructions for the video plan — a sentence or two on what the video should show.",
@@ -360,6 +381,17 @@ ENUMS = {
         "MODIFY": ("Replace the NPC with the one in `data[\"npc\"]`, matched by `data[\"character\"]`. The whole NPC is written, not the changed fields, so send it as it should end up.", 'iw.TriggerEffect(type=iw.EffectType.CHANGE_OTHER_CHARACTERS, data={"character": ferryman.name, "action": iw.NPCAction.MODIFY, "npc": {"id": ferryman.id, "name": ferryman.name, "detail": "He speaks now."}})'),
         "DELETE": ("Remove the NPC from the world.", 'iw.TriggerEffect(type=iw.EffectType.CHANGE_OTHER_CHARACTERS, data={"character": ferryman.name, "action": iw.NPCAction.DELETE, "npc": {"id": ferryman.id, "name": ferryman.name}})'),
     },
+    "ImageFilterType": {
+        "COLOUR": ("Brightness, contrast and saturation, each 1 for unchanged.", 'iw.ImageStyleFilter(type=iw.ImageFilterType.COLOUR, brightness=1.1, contrast=1.0, saturation=0.8)'),
+        "TINT": ("Washes the picture with one color, mixed in by `strength`. At full strength the picture is in shades of that color alone.", 'iw.ImageStyleFilter(type=iw.ImageFilterType.TINT, colour="#33ff66", strength=0.5)'),
+        "MONOCHROME": ("Black and white. Takes no settings.", 'iw.ImageStyleFilter(type=iw.ImageFilterType.MONOCHROME)'),
+        "RGB_BALANCE": ("Scales the red, green and blue channels separately, each 1 for unchanged.", 'iw.ImageStyleFilter(type=iw.ImageFilterType.RGB_BALANCE, red=1.2, green=1.0, blue=0.8)'),
+        "FACE_UPSCALE": ("Face restoration, for character pictures only. Applied as the picture is drawn, so it comes before the other filters wherever it sits in the list.", 'iw.ImageStyleFilter(type=iw.ImageFilterType.FACE_UPSCALE, mode=iw.FaceUpscaleMode.NORMAL)'),
+    },
+    "FaceUpscaleMode": {
+        "NORMAL": ("Sharpens faces, at the cost of making them a little more generic.", 'iw.ImageStyleFilter(type=iw.ImageFilterType.FACE_UPSCALE, mode=iw.FaceUpscaleMode.NORMAL)'),
+        "SMOOTH": ("The same, more strongly — faces come out more generic still.", 'iw.ImageStyleFilter(type=iw.ImageFilterType.FACE_UPSCALE, mode=iw.FaceUpscaleMode.SMOOTH)'),
+    },
     "ConditionType": {
         "ON_TURN": ("Fires on turn **≥ N**, not exactly N. `data=1` is the \"every turn\" idiom. N comes back as an int from some triggers and a string from others — read both.",'iw.TriggerCondition(type=iw.ConditionType.ON_TURN, category="condition", data=1)'),
         "ON_EVENT": ("Fires when the AI judges the described situation to have happened.", 'iw.TriggerCondition(type=iw.ConditionType.ON_EVENT, category="condition", data="the crew mutinies")'),
@@ -367,7 +399,8 @@ ENUMS = {
         "ON_TRACKED_ITEM": ("Reads a tracked item. `data` is `{inequality, requiredValue, trackedItemID, textComparison}`. `textComparison` is **required** (`\"contains\"` / `\"does_not_contain\"`) — a condition without it is dropped on import. Text items have *no* exact match, only contains. `tracked_item_is` fills it in for you — `\"contains\"` unless you pass `text_comparison`.",'tracked_item_is(mood, "uneasy")'),
         "ON_RANDOM_CHANCE": ("Fires that percent of the time. The percentage is a **string**.", 'iw.TriggerCondition(type=iw.ConditionType.ON_RANDOM_CHANCE, category="condition", data="37")'),
         "ON_PAW_SCRIPT": ("Fires when a `$`-expression is true.", 'iw.TriggerCondition(type=iw.ConditionType.ON_PAW_SCRIPT, category="condition", data="$roster.party.count()>0")'),
-        "PREREQS": ("Fires only once the listed triggers have. `data` is `{prereqs, firedThisTurn}`: the trigger ids, and a flag the engine exports as `false`. (Before schema 2.4 it was the bare list of ids.)", 'iw.TriggerCondition(type=iw.ConditionType.PREREQS, category="condition", data={"prereqs": [ambush.id], "firedThisTurn": False})'),
+        "PREREQS": ("Fires only once the listed triggers have. `data` is `{prereqs, firedThisTurn}`: the trigger ids, and whether only firings this turn count. A start-of-game trigger must leave `firedThisTurn` false. (Before schema 2.4 it was the bare list of ids.)", 'iw.TriggerCondition(type=iw.ConditionType.PREREQS, category="condition", data={"prereqs": [ambush.id], "firedThisTurn": False})'),
+        "BLOCKERS": ("Fires only if none of the listed triggers have. `data` is `{blockers, firedThisTurn}`, as for `PREREQS`. A trigger cannot be both a prerequisite and a blocker of the same trigger, nor block itself. (Before schema 2.4 it was the bare list of ids.)", 'iw.TriggerCondition(type=iw.ConditionType.BLOCKERS, category="condition", data={"blockers": [storm.id], "firedThisTurn": True})'),
     },
     "EffectType": {
         "SHOW_MESSAGE": ("Shows the player a message, outside the narration.", 'iw.TriggerEffect(type=iw.EffectType.SHOW_MESSAGE, data="The bridge collapses behind you.")'),
@@ -375,7 +408,7 @@ ENUMS = {
         "GIVE_INFO": ("Tells the AI something out of band, without narrating it.", 'iw.TriggerEffect(type=iw.EffectType.GIVE_INFO, data="The captain is lying about the cargo.")'),
         "CHANGE_MAIN_INSTRUCTIONS": ("Rewrites the main instructions.", 'iw.TriggerEffect(type=iw.EffectType.CHANGE_MAIN_INSTRUCTIONS, data="I am now the hunted, not the hunter.")'),
         "CHANGE_AUTHOR_STYLE": ("Rewrites the author-style voice.", 'iw.TriggerEffect(type=iw.EffectType.CHANGE_AUTHOR_STYLE, data="Terse, clipped, hard-boiled.")'),
-        "CHANGE_DESCRIPTION_INSTRUCTIONS": ("Rewrites the description-request instructions.", 'iw.TriggerEffect(type=iw.EffectType.CHANGE_DESCRIPTION_INSTRUCTIONS, data="Describe each scene in two sentences, no more.")'),
+        "CHANGE_SPECIALIST_INSTRUCTIONS": ("Rewrites any of the description, evaluation and summary requests and the video prompt instructions. Each is replaced only when its `override*` flag is true; the description, evaluation and summary flags are required. Replaced `effectChangeDescriptionInstructions` in schema 2.6.", 'iw.TriggerEffect(type=iw.EffectType.CHANGE_SPECIALIST_INSTRUCTIONS, data={"overrideDescription": True, "descriptionRequest": "Describe each scene in two sentences, no more.", "overrideEvaluation": False, "evaluationRequest": "", "overrideSummary": False, "summaryRequest": ""})'),
         "CHANGE_OBJECTIVE": ("Rewrites the on-screen goal.", 'iw.TriggerEffect(type=iw.EffectType.CHANGE_OBJECTIVE, data="Escape the city before dawn.")'),
         "CHANGE_BACKGROUND": ("Rewrites the background.", 'iw.TriggerEffect(type=iw.EffectType.CHANGE_BACKGROUND, data="A drowned city, ruled by salvage crews.")'),
         "CHANGE_FIRST_ACTION": ("Rewrites `firstInput`, before the first turn.", 'iw.TriggerEffect(type=iw.EffectType.CHANGE_FIRST_ACTION, data="I wake to alarms.")'),
@@ -388,7 +421,7 @@ ENUMS = {
         "MODIFY_TRACKED_ITEM_DETAILS": ("Changes an item's own name / description / visibility / update instructions / auto-update. Each field you change needs its `override*` flag set alongside it.", 'iw.TriggerEffect(type=iw.EffectType.MODIFY_TRACKED_ITEM_DETAILS, data={"trackedItemID": mood.id, "overrideName": True, "name": "Temper"})'),
         "PRESENT_CHOICE": ("Offers the player a choice; the picked value(s) land in the target item.", 'iw.TriggerEffect(type=iw.EffectType.PRESENT_CHOICE, data={"message": "Which way?", "choices": "Left\\nRight", "selectionMode": "single", "valueDelimiter": "newline", "minSelections": 1, "maxSelections": 1, "targetTrackedItemId": mood.id})'),
         "REQUEST_INPUT": ("Prompts the player for text; the reply lands in the target item.", 'iw.TriggerEffect(type=iw.EffectType.REQUEST_INPUT, data={"inputMode": "single", "requestText": "Name yourself.", "requiresInput": True, "targetTrackedItemId": mood.id})'),
-        "FIRE_RANDOM_TRIGGER": ("Fires one of the listed triggers at random.", 'iw.TriggerEffect(type=iw.EffectType.FIRE_RANDOM_TRIGGER, data=[ambush.id, storm.id])'),
+        "FIRE_RANDOM_TRIGGER": ("Fires one of the listed triggers at random, in proportion to its whole-number `weight`; a weight of 0 switches an option off. The id `\"nothing\"` is the editor's *Do Nothing* option. (Before schema 2.5 `data` was the bare list of ids.)", 'iw.TriggerEffect(type=iw.EffectType.FIRE_RANDOM_TRIGGER, data=[{"id": ambush.id, "weight": 2}, {"id": storm.id, "weight": 1}, {"id": "nothing", "weight": 1}])'),
         "CHANGE_VICTORY_CONDITION": ("Replaces the victory condition.", 'iw.TriggerEffect(type=iw.EffectType.CHANGE_VICTORY_CONDITION, data={"condition": "I reach the lighthouse", "text": "You made it."})'),
         "CHANGE_DEFEAT_CONDITION": ("Replaces the defeat condition.", 'iw.TriggerEffect(type=iw.EffectType.CHANGE_DEFEAT_CONDITION, data={"condition": "the crew all die", "text": "Nobody came home."})'),
         "CHANGE_PC_SKILL": ("Raises (`increase=True`) or lowers a skill by `amount`, clamped at `minmax`.", 'iw.TriggerEffect(type=iw.EffectType.CHANGE_PC_SKILL, data={"name": "Nerve", "amount": 1, "minmax": 5, "increase": True})'),

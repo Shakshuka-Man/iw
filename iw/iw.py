@@ -105,7 +105,7 @@ class EffectType(StrEnum):
     CHANGE_MAIN_INSTRUCTIONS = "effectChangeMainInstructions"
     MODIFY_INSTRUCTION_BLOCK = "effectModifyInstructionBlock"
     CHANGE_AUTHOR_STYLE = "effectChangeAuthorStyle"
-    CHANGE_DESCRIPTION_INSTRUCTIONS = "effectChangeDescriptionInstructions"
+    CHANGE_SPECIALIST_INSTRUCTIONS = "effectChangeSpecialistInstructions"
     CHANGE_OBJECTIVE = "effectChangeObjective"
     CHANGE_BACKGROUND = "effectChangeBackground"
     CHANGE_FIRST_ACTION = "effectChangeFirstAction"
@@ -135,6 +135,7 @@ class ConditionType(StrEnum):
     ON_RANDOM_CHANCE = "triggerOnRandomChance"
     ON_PAW_SCRIPT = "triggerOnPawScript"  # data is a $-script expression, e.g. "$party.count()>1"
     PREREQS = "triggerPrereqs"
+    BLOCKERS = "triggerBlockers"
 
 
 class LogicOperator(StrEnum):
@@ -142,6 +143,20 @@ class LogicOperator(StrEnum):
     OR = "or"
     # True when none of the group's sub-conditions hold -- the negation the other two cannot express.
     NONE_OF = "none_of"
+
+
+class ImageFilterType(StrEnum):
+    """Which step an `ImageStyleFilter` is. The engine keeps at most one of each type, the first listed."""
+    COLOUR = "colour"
+    TINT = "tint"
+    MONOCHROME = "monochrome"
+    RGB_BALANCE = "rgbBalance"
+    FACE_UPSCALE = "faceUpscale"
+
+
+class FaceUpscaleMode(StrEnum):
+    NORMAL = "normal"
+    SMOOTH = "smooth"
 
 
 # Tracked item ids the engine provides itself, so a trigger may reference them without the world
@@ -167,6 +182,22 @@ class ImagePromptDetails:
 class PermissionsOnceShared:
     sharing: bool = True
     editing: bool = True
+
+
+@dataclass(eq=False)
+class ImageStyleFilter:
+    """One step applied to every picture the world's image style draws. Which settings apply depends on
+    `type`; the rest stay None and are stripped. Numbers are 1 for unchanged unless noted."""
+    type: ImageFilterType
+    brightness: Optional[float] = None       # COLOUR, 0.5-1.5
+    contrast: Optional[float] = None         # COLOUR, 0.5-1.5
+    saturation: Optional[float] = None       # COLOUR, 0-2
+    colour: Optional[str] = None             # TINT, "#rrggbb"
+    strength: Optional[float] = None         # TINT, 0-1
+    red: Optional[float] = None              # RGB_BALANCE, 0-2
+    green: Optional[float] = None            # RGB_BALANCE, 0-2
+    blue: Optional[float] = None             # RGB_BALANCE, 0-2
+    mode: Optional[FaceUpscaleMode] = None   # FACE_UPSCALE
 
 
 @dataclass(eq=False)
@@ -270,6 +301,7 @@ class InstructionBlock:
     content: str = ""
     id: str = field(default_factory=_id.next_short)
     selectedAIProfiles: Optional[list[str]] = None
+    excludedAIProfiles: Optional[list[str]] = None
 
 
 @dataclass(eq=False)
@@ -339,6 +371,9 @@ class TriggerEvent:
     # `triggerOnStartOfGame`; None -> stripped, and the engine treats it as false.
     triggerMidGame: Optional[bool] = None
     canTriggerMoreThanOnce: Optional[bool] = None
+    # Turns to wait before firing again: a number or a $-script yielding one, e.g. "3" or
+    # "$party.count()". Only meaningful alongside `canTriggerMoreThanOnce`.
+    cooldownTurns: Optional[str] = None
 
 
 # ---- World -----------------------------------------------------------------
@@ -348,6 +383,7 @@ _OPTIONAL_FIELDS: set[str] = {
     "instructionBlocks", "loreBookEntries", "trackedItems", "NPCs",
     "version", "autoAdvanceVersion", "designNotes", "evaluationRequest",
     "videoPromptInstructions", "showPawScriptButtons",
+    "imageStylePromptRewriting", "imageStyleFilters", "allowUnlimitedSkillPoints",
 }
 
 
@@ -424,6 +460,8 @@ class World:
     imageStyleCharacterPost: str = ""
     imageStyleNonCharacterPre: str = ""
     imageStyleNonCharacterPost: str = ""
+    imageStylePromptRewriting: Optional[bool] = None
+    imageStyleFilters: list[ImageStyleFilter] = field(default_factory=list)
 
     nsfw: bool = False
     mature: bool = False
@@ -443,13 +481,14 @@ class World:
     allowChangeCharacterName: bool = True
     allowChangeCharacterDescription: bool = True
     allowChangeCharacterSkills: bool = False
+    allowUnlimitedSkillPoints: bool = False
     allowChangeCharacterItemValues: bool = False
     allowChangeCharacterPortrait: bool = True
     allowChangeCharacterNewPortrait: bool = True
 
     evaluationRequest: str = ""
 
-    schemaVersion: Optional[float] = 2.4
+    schemaVersion: Optional[float] = 2.6
     skills: list[str] = field(default_factory=list)
     hideSkillSystem: bool = False
     showPawScriptButtons: Optional[bool] = None

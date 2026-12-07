@@ -44,6 +44,36 @@ A world is an <code>iw.World</code>. It holds content (characters, NPCs, instruc
 | <code>editing</code> || <code>bool</code> || <code>True</code> || Whether others may edit their own copy.
 |}
 
+=== <code>ImageStyleFilter</code> ===
+
+One step applied to every picture the world's image style draws. Which settings apply depends on <code>type</code>; the rest stay None and are stripped. Numbers are 1 for unchanged unless noted.
+
+{| class="wikitable"
+! attribute !! type !! default !! what it's for
+|-
+| <code>type</code> || <code>ImageFilterType</code> || <code>required</code> || Which filter — see <code>ImageFilterType</code>. Only the settings for that type apply.
+|-
+| <code>brightness</code> || <code>Optional[float]</code> || <code>None</code> || <code>COLOUR</code>: 0.5–1.5.
+|-
+| <code>contrast</code> || <code>Optional[float]</code> || <code>None</code> || <code>COLOUR</code>: 0.5–1.5.
+|-
+| <code>saturation</code> || <code>Optional[float]</code> || <code>None</code> || <code>COLOUR</code>: 0–2. 0 is grey.
+|-
+| <code>colour</code> || <code>Optional[str]</code> || <code>None</code> || <code>TINT</code>: the color, as <code>#rrggbb</code>.
+|-
+| <code>strength</code> || <code>Optional[float]</code> || <code>None</code> || <code>TINT</code>: 0–1.
+|-
+| <code>red</code> || <code>Optional[float]</code> || <code>None</code> || <code>RGB_BALANCE</code>: 0–2. 0 takes the channel out.
+|-
+| <code>green</code> || <code>Optional[float]</code> || <code>None</code> || <code>RGB_BALANCE</code>: 0–2.
+|-
+| <code>blue</code> || <code>Optional[float]</code> || <code>None</code> || <code>RGB_BALANCE</code>: 0–2.
+|-
+| <code>mode</code> || <code>Optional[FaceUpscaleMode]</code> || <code>None</code> || <code>FACE_UPSCALE</code>: see <code>FaceUpscaleMode</code>.
+|}
+
+The engine tidies filters on import: each number is clamped to its range and rounded to two places, and only the first filter of each type is kept. A value outside that comes back changed on export.
+
 === <code>VideoPromptInstructions</code> ===
 
 {| class="wikitable"
@@ -187,7 +217,9 @@ Where an item's starting value comes from is a whole topic of its own — see In
 |-
 | <code>id</code> || <code>str</code> || <code>auto</code> || The id <code>MODIFY_INSTRUCTION_BLOCK</code> names it by.
 |-
-| <code>selectedAIProfiles</code> || <code>Optional[list[str]]</code> || <code>None</code> || Restricts the block to particular AI profiles — <code>dolphin</code>, <code>puma</code>, <code>smilodon</code>, <code>lynx</code>, <code>massivecat</code>, <code>caracal</code>, <code>smilodon-thinking</code>. Anything else is filtered out on import, and <code>World.enableAISpecificInstructionBlocks</code> must be on.
+| <code>selectedAIProfiles</code> || <code>Optional[list[str]]</code> || <code>None</code> || Restricts the block to these AI profiles, by id — <code>smilodon</code>, <code>lynx-thinking</code>, <code>caracal-2</code> and so on; the set the engine offers changes over time. Anything else is filtered out on import, and <code>World.enableAISpecificInstructionBlocks</code> must be on.
+|-
+| <code>excludedAIProfiles</code> || <code>Optional[list[str]]</code> || <code>None</code> || The inverse: the block applies to every AI profile except these. Set this or <code>selectedAIProfiles</code>, not both — the editor offers one or the other.
 |}
 
 === <code>LoreBookEntry</code> ===
@@ -279,7 +311,7 @@ Set either a <code>type</code> (a leaf condition) or <code>category="logic"</cod
 |-
 | <code>name</code> || <code>str</code> || <code>required</code> || What this event is called. Yours, not the engine's.
 |-
-| <code>id</code> || <code>str</code> || <code>auto</code> || The id other triggers name it by, in <code>PREREQS</code> and <code>FIRE_RANDOM_TRIGGER</code>.
+| <code>id</code> || <code>str</code> || <code>auto</code> || The id other triggers name it by, in <code>PREREQS</code>, <code>BLOCKERS</code> and <code>FIRE_RANDOM_TRIGGER</code>.
 |-
 | <code>triggerEffects</code> || <code>list[TriggerEffect]</code> || <code>[]</code> || What happens when it fires.
 |-
@@ -292,6 +324,8 @@ Set either a <code>type</code> (a leaf condition) or <code>category="logic"</cod
 | <code>triggerMidGame</code> || <code>Optional[bool]</code> || <code>None</code> || Lets a start-of-game trigger fire on later turns too. Only meaningful alongside <code>triggerOnStartOfGame</code> — on its own it does nothing.
 |-
 | <code>canTriggerMoreThanOnce</code> || <code>Optional[bool]</code> || <code>None</code> || Lets it fire again; otherwise it fires once ever.
+|-
+| <code>cooldownTurns</code> || <code>Optional[str]</code> || <code>None</code> || Turns to wait before it may fire again — a number or a <code>$</code>-expression yielding one, as a string: <code>"3"</code>, <code>"$party.count()"</code>. Only meaningful alongside <code>canTriggerMoreThanOnce</code>.
 |}
 
 === <code>World</code> ===
@@ -337,13 +371,17 @@ Set either a <code>type</code> (a leaf condition) or <code>category="logic"</cod
 |-
 | <code>imageStyleNonCharacterPost</code> || <code>str</code> || <code>''</code> || Text appended to every scene image prompt.
 |-
+| <code>imageStylePromptRewriting</code> || <code>Optional[bool]</code> || <code>None</code> || Lets the image model rewrite the prompt before drawing (the editor's "Prompt upscaling"). Only the <code>gryphon</code> model does; omitted unless set.
+|-
+| <code>imageStyleFilters</code> || <code>list[ImageStyleFilter]</code> || <code>[]</code> || Steps applied, in order, to every picture the style draws — see <code>ImageStyleFilter</code>. Omitted when empty.
+|-
 | <code>nsfw</code> || <code>bool</code> || <code>False</code> || Flags the world as adult.
 |-
 | <code>mature</code> || <code>bool</code> || <code>False</code> || Flags mature-but-not-adult content.
 |-
 | <code>contentWarnings</code> || <code>str</code> || <code>''</code> || Warnings shown before play.
 |-
-| <code>enableAISpecificInstructionBlocks</code> || <code>bool</code> || <code>False</code> || Lets blocks target particular AI profiles — required for <code>InstructionBlock.selectedAIProfiles</code> to do anything.
+| <code>enableAISpecificInstructionBlocks</code> || <code>bool</code> || <code>False</code> || Lets blocks target particular AI profiles — required for <code>InstructionBlock.selectedAIProfiles</code> or <code>excludedAIProfiles</code> to do anything.
 |-
 | <code>previewImage</code> || <code>str</code> || <code>''</code> || The cover image.
 |-
@@ -367,6 +405,8 @@ Set either a <code>type</code> (a leaf condition) or <code>category="logic"</cod
 |-
 | <code>allowChangeCharacterSkills</code> || <code>bool</code> || <code>False</code> || Lets the player adjust starting skills.
 |-
+| <code>allowUnlimitedSkillPoints</code> || <code>bool</code> || <code>False</code> || Drops the point budget when the player adjusts skills, so any skill can be set to any level. Only meaningful alongside <code>allowChangeCharacterSkills</code>; omitted unless set.
+|-
 | <code>allowChangeCharacterItemValues</code> || <code>bool</code> || <code>False</code> || Lets the player set per-character tracked-item values.
 |-
 | <code>allowChangeCharacterPortrait</code> || <code>bool</code> || <code>True</code> || Lets the player pick a different supplied portrait.
@@ -375,7 +415,7 @@ Set either a <code>type</code> (a leaf condition) or <code>category="logic"</cod
 |-
 | <code>evaluationRequest</code> || <code>str</code> || <code>''</code> || Instructions for how the AI should judge the player's turn.
 |-
-| <code>schemaVersion</code> || <code>Optional[float]</code> || <code>2.4</code> || The world-format version this world is written to.
+| <code>schemaVersion</code> || <code>Optional[float]</code> || <code>2.6</code> || The world-format version this world is written to.
 |-
 | <code>skills</code> || <code>list[str]</code> || <code>[]</code> || The named skills characters have.
 |-
@@ -559,7 +599,7 @@ How an <code>ON_TRACKED_ITEM</code> condition matches its required value. The en
 |-
 | <code>CHANGE_AUTHOR_STYLE</code> || <code>effectChangeAuthorStyle</code> || Rewrites the author-style voice. || <code>iw.TriggerEffect(type=iw.EffectType.CHANGE_AUTHOR_STYLE, data="Terse, clipped, hard-boiled.")</code>
 |-
-| <code>CHANGE_DESCRIPTION_INSTRUCTIONS</code> || <code>effectChangeDescriptionInstructions</code> || Rewrites the description-request instructions. || <code>iw.TriggerEffect(type=iw.EffectType.CHANGE_DESCRIPTION_INSTRUCTIONS, data="Describe each scene in two sentences, no more.")</code>
+| <code>CHANGE_SPECIALIST_INSTRUCTIONS</code> || <code>effectChangeSpecialistInstructions</code> || Rewrites any of the description, evaluation and summary requests and the video prompt instructions. Each is replaced only when its <code>override*</code> flag is true; the description, evaluation and summary flags are required. Replaced <code>effectChangeDescriptionInstructions</code> in schema 2.6. || <code>iw.TriggerEffect(type=iw.EffectType.CHANGE_SPECIALIST_INSTRUCTIONS, data={"overrideDescription": True, "descriptionRequest": "Describe each scene in two sentences, no more.", "overrideEvaluation": False, "evaluationRequest": "", "overrideSummary": False, "summaryRequest": ""})</code>
 |-
 | <code>CHANGE_OBJECTIVE</code> || <code>effectChangeObjective</code> || Rewrites the on-screen goal. || <code>iw.TriggerEffect(type=iw.EffectType.CHANGE_OBJECTIVE, data="Escape the city before dawn.")</code>
 |-
@@ -583,7 +623,7 @@ How an <code>ON_TRACKED_ITEM</code> condition matches its required value. The en
 |-
 | <code>RUN_SCRIPT</code> || <code>effectRunScript</code> || Runs a <code>$</code>-script block. || <code>iw.TriggerEffect(type=iw.EffectType.RUN_SCRIPT, data="for each $m in $roster.party\n  $m.hp += 5")</code>
 |-
-| <code>FIRE_RANDOM_TRIGGER</code> || <code>effectFireRandomTrigger</code> || Fires one of the listed triggers at random. || <code>iw.TriggerEffect(type=iw.EffectType.FIRE_RANDOM_TRIGGER, data=[ambush.id, storm.id])</code>
+| <code>FIRE_RANDOM_TRIGGER</code> || <code>effectFireRandomTrigger</code> || Fires one of the listed triggers at random, in proportion to its whole-number <code>weight</code>; a weight of 0 switches an option off. The id <code>"nothing"</code> is the editor's ''Do Nothing'' option. (Before schema 2.5 <code>data</code> was the bare list of ids.) || <code>iw.TriggerEffect(type=iw.EffectType.FIRE_RANDOM_TRIGGER, data=[{"id": ambush.id, "weight": 2}, {"id": storm.id, "weight": 1}, {"id": "nothing", "weight": 1}])</code>
 |-
 | <code>MODIFY_KEYWORD_BLOCK</code> || <code>effectModifyKeywordBlock</code> || The same for a lorebook entry, and rewrites its keywords too. || <code>iw.TriggerEffect(type=iw.EffectType.MODIFY_KEYWORD_BLOCK, data={"id": dragons.id, "content": "They are awake now.", "keywords": ["dragon", "wyrm"]})</code>
 |-
@@ -615,7 +655,9 @@ How an <code>ON_TRACKED_ITEM</code> condition matches its required value. The en
 |-
 | <code>ON_PAW_SCRIPT</code> || <code>triggerOnPawScript</code> || Fires when a <code>$</code>-expression is true. || <code>iw.TriggerCondition(type=iw.ConditionType.ON_PAW_SCRIPT, category="condition", data="$roster.party.count()&gt;0")</code>
 |-
-| <code>PREREQS</code> || <code>triggerPrereqs</code> || Fires only once the listed triggers have. <code>data</code> is <code>{prereqs, firedThisTurn}</code>: the trigger ids, and a flag the engine exports as <code>false</code>. (Before schema 2.4 it was the bare list of ids.) || <code>iw.TriggerCondition(type=iw.ConditionType.PREREQS, category="condition", data={"prereqs": [ambush.id], "firedThisTurn": False})</code>
+| <code>PREREQS</code> || <code>triggerPrereqs</code> || Fires only once the listed triggers have. <code>data</code> is <code>{prereqs, firedThisTurn}</code>: the trigger ids, and whether only firings this turn count. A start-of-game trigger must leave <code>firedThisTurn</code> false. (Before schema 2.4 it was the bare list of ids.) || <code>iw.TriggerCondition(type=iw.ConditionType.PREREQS, category="condition", data={"prereqs": [ambush.id], "firedThisTurn": False})</code>
+|-
+| <code>BLOCKERS</code> || <code>triggerBlockers</code> || Fires only if none of the listed triggers have. <code>data</code> is <code>{blockers, firedThisTurn}</code>, as for <code>PREREQS</code>. A trigger cannot be both a prerequisite and a blocker of the same trigger, nor block itself. (Before schema 2.4 it was the bare list of ids.) || <code>iw.TriggerCondition(type=iw.ConditionType.BLOCKERS, category="condition", data={"blockers": [storm.id], "firedThisTurn": True})</code>
 |}
 
 Every leaf condition carries <code>category="condition"</code>; the helpers set it for you. A '''logic group''' is a condition with no <code>type</code> at all — <code>category="logic"</code> and an <code>operator</code> — whose <code>data</code> is a list of sub-conditions. It nests arbitrarily, and its <code>TriggerEvent</code> needs <code>advancedLogic=True</code>:
@@ -637,6 +679,34 @@ iw.TriggerCondition(category="logic", operator=iw.LogicOperator.OR, data=[
 | <code>OR</code> || <code>or</code> || Any sub-condition may hold. || <code>iw.TriggerCondition(category="logic", operator=iw.LogicOperator.OR, data=[tracked_item_is(mood, "uneasy"), tracked_item_is(mood, "afraid")])</code>
 |-
 | <code>NONE_OF</code> || <code>none_of</code> || No sub-condition may hold — the negation the other two cannot express. Wrapping a single condition in it is how you say ''unless''. || <code>iw.TriggerCondition(category="logic", operator=iw.LogicOperator.NONE_OF, data=[tracked_item_is(mood, "calm")])</code>
+|}
+
+=== <code>ImageFilterType</code> ===
+
+Which step an <code>ImageStyleFilter</code> is. The engine keeps at most one of each type, the first listed.
+
+{| class="wikitable"
+! member !! value in the JSON !! what it does !! example
+|-
+| <code>COLOUR</code> || <code>colour</code> || Brightness, contrast and saturation, each 1 for unchanged. || <code>iw.ImageStyleFilter(type=iw.ImageFilterType.COLOUR, brightness=1.1, contrast=1.0, saturation=0.8)</code>
+|-
+| <code>TINT</code> || <code>tint</code> || Washes the picture with one color, mixed in by <code>strength</code>. At full strength the picture is in shades of that color alone. || <code>iw.ImageStyleFilter(type=iw.ImageFilterType.TINT, colour="#33ff66", strength=0.5)</code>
+|-
+| <code>MONOCHROME</code> || <code>monochrome</code> || Black and white. Takes no settings. || <code>iw.ImageStyleFilter(type=iw.ImageFilterType.MONOCHROME)</code>
+|-
+| <code>RGB_BALANCE</code> || <code>rgbBalance</code> || Scales the red, green and blue channels separately, each 1 for unchanged. || <code>iw.ImageStyleFilter(type=iw.ImageFilterType.RGB_BALANCE, red=1.2, green=1.0, blue=0.8)</code>
+|-
+| <code>FACE_UPSCALE</code> || <code>faceUpscale</code> || Face restoration, for character pictures only. Applied as the picture is drawn, so it comes before the other filters wherever it sits in the list. || <code>iw.ImageStyleFilter(type=iw.ImageFilterType.FACE_UPSCALE, mode=iw.FaceUpscaleMode.NORMAL)</code>
+|}
+
+=== <code>FaceUpscaleMode</code> ===
+
+{| class="wikitable"
+! member !! value in the JSON !! what it does !! example
+|-
+| <code>NORMAL</code> || <code>normal</code> || Sharpens faces, at the cost of making them a little more generic. || <code>iw.ImageStyleFilter(type=iw.ImageFilterType.FACE_UPSCALE, mode=iw.FaceUpscaleMode.NORMAL)</code>
+|-
+| <code>SMOOTH</code> || <code>smooth</code> || The same, more strongly — faces come out more generic still. || <code>iw.ImageStyleFilter(type=iw.ImageFilterType.FACE_UPSCALE, mode=iw.FaceUpscaleMode.SMOOTH)</code>
 |}
 
 == The functions ==
