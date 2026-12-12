@@ -414,7 +414,7 @@ How an `ON_TRACKED_ITEM` condition matches its required value. The engine writes
 | `CHANGE_MAIN_INSTRUCTIONS` | `effectChangeMainInstructions` | Rewrites the main instructions. | `iw.TriggerEffect(type=iw.EffectType.CHANGE_MAIN_INSTRUCTIONS, data="I am now the hunted, not the hunter.")` |
 | `MODIFY_INSTRUCTION_BLOCK` | `effectModifyInstructionBlock` | Rewrites a block's text. | `iw.TriggerEffect(type=iw.EffectType.MODIFY_INSTRUCTION_BLOCK, data={"id": rules.id, "content": "Be terse. Never explain the magic."})` |
 | `CHANGE_AUTHOR_STYLE` | `effectChangeAuthorStyle` | Rewrites the author-style voice. | `iw.TriggerEffect(type=iw.EffectType.CHANGE_AUTHOR_STYLE, data="Terse, clipped, hard-boiled.")` |
-| `CHANGE_SPECIALIST_INSTRUCTIONS` | `effectChangeSpecialistInstructions` | Rewrites any of the description, evaluation and summary requests and the video prompt instructions. | `iw.TriggerEffect(type=iw.EffectType.CHANGE_SPECIALIST_INSTRUCTIONS, data={"overrideDescription": True, "descriptionRequest": "Describe each scene in two sentences, no more.", "overrideEvaluation": False, "evaluationRequest": "", "overrideSummary": False, "summaryRequest": ""})` |
+| `CHANGE_SPECIALIST_INSTRUCTIONS` | `effectChangeSpecialistInstructions` | Rewrites any of the description, evaluation and summary requests and the video prompt instructions. Each is replaced only when its `override*` flag is true; the description, evaluation and summary flags are required, and the editor discards the effect on save without them. `change_specialist_instructions` writes every flag. Replaced `effectChangeDescriptionInstructions` in schema 2.6. | `change_specialist_instructions(description="Describe each scene in two sentences, no more.")` |
 | `CHANGE_OBJECTIVE` | `effectChangeObjective` | Rewrites the on-screen goal. | `iw.TriggerEffect(type=iw.EffectType.CHANGE_OBJECTIVE, data="Escape the city before dawn.")` |
 | `CHANGE_BACKGROUND` | `effectChangeBackground` | Rewrites the background. | `iw.TriggerEffect(type=iw.EffectType.CHANGE_BACKGROUND, data="A drowned city, ruled by salvage crews.")` |
 | `CHANGE_FIRST_ACTION` | `effectChangeFirstAction` | Rewrites `firstInput`, before the first turn. | `iw.TriggerEffect(type=iw.EffectType.CHANGE_FIRST_ACTION, data="I wake to alarms.")` |
@@ -541,6 +541,11 @@ silently never fires. Both take the item itself, or a raw id string for engine b
 `turn_number` and `player_action` that are not items in your world. Those two are listed in
 `iw.BUILTIN_TRACKED_ITEM_IDS`, which is what stops `validate()` rejecting a trigger that reads one; add
 to it if you meet another the engine supplies.
+
+`change_specialist_instructions(description=None, evaluation=None, summary=None, video=None)` builds the
+effect that replaces specialist instructions: the ones passed are replaced, the rest left alone. The
+engine wants the description, evaluation and summary override flags even for the ones left alone, and
+its editor discards the effect on save without them; this writes every flag.
 
 **Every skill is a tracked item too.** The engine makes one per entry in `skills`, named `skill_` plus
 the skill's own name lowercased with spaces underscored — a world with `skills=["Skill A", "Skill B"]`

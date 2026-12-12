@@ -66,10 +66,12 @@ PAGES = [
         "module": tools_module,
         "title": "`iw.tools` — helpers",
         "intro": (
-            "The convenience constructors for the two trigger payloads that are a trap to write by "
+            "The convenience constructors for the trigger payloads that are a trap to write by "
             "hand. **Nothing here is part of the world format** — that is what `iw` mirrors, one field "
-            "for one field. These take a tracked item and build the redundant condition or effect the "
-            "engine wants, writing the item's id once instead of the two places that must agree.\n"
+            "for one field. `set_tracked_item` and `tracked_item_is` take a tracked item and build the "
+            "redundant condition or effect the engine wants, writing the item's id once instead of the "
+            "two places that must agree. `change_specialist_instructions` writes the override flag of "
+            "every instruction set, including the ones it leaves alone.\n"
             "\n"
             "The basic tutorials build triggers from the raw `iw` objects; the advanced tutorials reach "
             "for these once writing them by hand stops scaling."
@@ -323,10 +325,11 @@ def check_examples(notes) -> list[str]:
     """Evaluate every example in the notes. An example that does not run is a lie told in code, and it is
     the kind a reader trusts hardest."""
     import iw
-    from iw.tools import set_tracked_item, tracked_item_is
+    from iw.tools import change_specialist_instructions, set_tracked_item, tracked_item_is
 
     iw.reset_ids()
-    context = {"iw": iw, "set_tracked_item": set_tracked_item, "tracked_item_is": tracked_item_is}
+    context = {"iw": iw, "set_tracked_item": set_tracked_item, "tracked_item_is": tracked_item_is,
+               "change_specialist_instructions": change_specialist_instructions}
     exec(notes.EXAMPLE_SETUP, context)
 
     problems = []

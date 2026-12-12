@@ -70,9 +70,10 @@ engine loads the world perfectly happily — and then that trigger simply never 
 You find it by playing. So the library refuses to write that file at all.\
 """,
     "TrackedItem": """\
-`item.variable_name` is the item's handle — its `variableName` if one is set, otherwise the name
-lowercased with spaces → underscores. A **renamed item keeps its original handle**, so it is this, not the
-visible `name`, that a `$`-script or a substitution refers to. `item.as_substitution()` wraps it as
+`item.variable_name` is the item's handle — its `variableName` if one is set, otherwise derived from the
+name by the engine's own rule: `&` → `and`, any other character that is not a letter, digit or underscore →
+`_` (runs collapsed, ends stripped), lowercased. So "Date & Time" is `date_and_time`. A **renamed item keeps
+its original handle**, so it is this, not the visible `name`, that a `$`-script or a substitution refers to. `item.as_substitution()` wraps it as
 `<<$…>>` for embedding in trigger and instruction text. The bare `<<…>>` form without the `$` is obsolete:
 the engine still accepts it for backwards compatibility, but it will be deprecated.
 
@@ -408,7 +409,7 @@ ENUMS = {
         "GIVE_INFO": ("Tells the AI something out of band, without narrating it.", 'iw.TriggerEffect(type=iw.EffectType.GIVE_INFO, data="The captain is lying about the cargo.")'),
         "CHANGE_MAIN_INSTRUCTIONS": ("Rewrites the main instructions.", 'iw.TriggerEffect(type=iw.EffectType.CHANGE_MAIN_INSTRUCTIONS, data="I am now the hunted, not the hunter.")'),
         "CHANGE_AUTHOR_STYLE": ("Rewrites the author-style voice.", 'iw.TriggerEffect(type=iw.EffectType.CHANGE_AUTHOR_STYLE, data="Terse, clipped, hard-boiled.")'),
-        "CHANGE_SPECIALIST_INSTRUCTIONS": ("Rewrites any of the description, evaluation and summary requests and the video prompt instructions. Each is replaced only when its `override*` flag is true; the description, evaluation and summary flags are required. Replaced `effectChangeDescriptionInstructions` in schema 2.6.", 'iw.TriggerEffect(type=iw.EffectType.CHANGE_SPECIALIST_INSTRUCTIONS, data={"overrideDescription": True, "descriptionRequest": "Describe each scene in two sentences, no more.", "overrideEvaluation": False, "evaluationRequest": "", "overrideSummary": False, "summaryRequest": ""})'),
+        "CHANGE_SPECIALIST_INSTRUCTIONS": ("Rewrites any of the description, evaluation and summary requests and the video prompt instructions. Each is replaced only when its `override*` flag is true; the description, evaluation and summary flags are required, and the editor discards the effect on save without them. `change_specialist_instructions` writes every flag. Replaced `effectChangeDescriptionInstructions` in schema 2.6.", 'change_specialist_instructions(description="Describe each scene in two sentences, no more.")'),
         "CHANGE_OBJECTIVE": ("Rewrites the on-screen goal.", 'iw.TriggerEffect(type=iw.EffectType.CHANGE_OBJECTIVE, data="Escape the city before dawn.")'),
         "CHANGE_BACKGROUND": ("Rewrites the background.", 'iw.TriggerEffect(type=iw.EffectType.CHANGE_BACKGROUND, data="A drowned city, ruled by salvage crews.")'),
         "CHANGE_FIRST_ACTION": ("Rewrites `firstInput`, before the first turn.", 'iw.TriggerEffect(type=iw.EffectType.CHANGE_FIRST_ACTION, data="I wake to alarms.")'),
@@ -478,6 +479,11 @@ silently never fires. Both take the item itself, or a raw id string for engine b
 `turn_number` and `player_action` that are not items in your world. Those two are listed in
 `iw.BUILTIN_TRACKED_ITEM_IDS`, which is what stops `validate()` rejecting a trigger that reads one; add
 to it if you meet another the engine supplies.
+
+`change_specialist_instructions(description=None, evaluation=None, summary=None, video=None)` builds the
+effect that replaces specialist instructions: the ones passed are replaced, the rest left alone. The
+engine wants the description, evaluation and summary override flags even for the ones left alone, and
+its editor discards the effect on save without them; this writes every flag.
 
 **Every skill is a tracked item too.** The engine makes one per entry in `skills`, named `skill_` plus
 the skill's own name lowercased with spaces underscored — a world with `skills=["Skill A", "Skill B"]`
