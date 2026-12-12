@@ -6,88 +6,77 @@ on:
   pull_request:
   workflow_dispatch:
 
-# pages/id-token are for actions/deploy-pages; contents: write is for the regenerate job's push.
+# Least privilege by default; each job asks for what it needs.
 permissions:
-  contents: write
-  pages: write
-  id-token: write
+  contents: read
 
-# One deploy at a time; don't cancel a running one, it would leave the site half-published.
+# One run per branch or pull request. A newer push to a pull request supersedes the run in progress;
+# on main every run finishes, since its build is what gets deployed.
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # The docs are generated, and forgetting to re-run the generators is the most common way to redden a
-  # pull request. Rather than only complain about it, regenerate and commit the result -- and do it in a
-  # job the build waits on, so the staleness checks below run against the regenerated tree.
-  regenerate:
-    # Only a pull request has a branch to push back to, and only one from this repo gets a token that
-    # can. A fork's pull request skips this and is checked as it stands.
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    steps:
-      # The branch itself rather than the merge commit, so there is somewhere to push back to.
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.head_ref }}
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.14"
-          cache: pip
-
-      # iw's own dependency. The site tooling is not needed here -- the generators only read the repo.
-      - run: pip install pyyaml
-
-      # Order matters: docs.py converts the Markdown the other two write, so it goes last. Running only
-      # docs.py would faithfully convert stale Markdown.
-      - name: Run the generators
-        run: |
-          python reference.py
-          python notebooks.py
-          python docs.py
-
-      # Only docs/ is generated source. The notebooks under out/ are artifacts, and gitignored.
-      - name: Commit whatever changed
-        run: |
-          if git diff --quiet -- docs; then
-            echo "The committed docs were already up to date; nothing to do."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs
-          git commit -m "Regenerate the docs"
-          git push
-
   build:
-    # Wait for the regenerate job, so the checks below see its commit. It is skipped for pushes to main
-    # and for forks, which must not skip the build with it -- hence always().
-    needs: regenerate
-    if: ${{ always() && needs.regenerate.result != 'failure' }}
     runs-on: ubuntu-latest
+    # To push the regenerated docs back.
+    permissions:
+      contents: write
+    env:
+      # Where regenerated docs are committed: the branch pushed, or a pull request's own branch. A pull
+      # request from a fork has neither a branch here nor a token that could push to one.
+      BRANCH: ${{ github.head_ref || github.ref_name }}
+      CAN_PUSH: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
     steps:
+      # The branch itself, so there is somewhere to push back to. A fork's pull request gets the default,
+      # its merge commit.
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CAN_PUSH == 'true' && env.BRANCH || '' }}
+
       # Matches the Python that Pyodide runs in the browser, so what is tested here is what a reader
       # of the site actually executes.
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
           cache: pip
+          cache-dependency-path: requirements-site.txt
 
       - run: pip install -r requirements-site.txt
 
-      # The docs are generated from the worlds, and the wiki pages from the docs. If a world changed and
-      # nobody re-ran the generators, the committed pages are lying -- say so here rather than deploy them.
-      - name: The committed docs are up to date
+      # The docs are generated, so they are regenerated here rather than trusted: nobody has to remember to
+      # run the generators. Order matters: docs.py converts the Markdown the other two write, so it goes last.
+      - name: Regenerate the docs
         run: |
-          python notebooks.py --check
-          python docs.py --check
+          python reference.py
+          python notebooks.py
+          python docs.py
 
       # Every world still compiles, and its plot still passes the reachability and content checks.
       - name: Every world builds
         run: python build.py
+
+      - name: Every example in the docs runs
+        run: python reference.py --check-examples
+
+      # After the checks, so a broken build does not get its docs committed. Only docs/ is generated
+      # source; the notebooks under out/ are artifacts, and gitignored. `git add` first, so a newly
+      # generated page counts as a change too.
+      - name: Commit the regenerated docs
+        run: |
+          git add docs
+          if git diff --cached --quiet; then
+            echo "The committed docs were already up to date."
+            exit 0
+          fi
+          if [ "$CAN_PUSH" != true ]; then
+            echo "::notice::The docs in this pull request are out of date. They are regenerated for this build, and will be committed when it is merged."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Regenerate the docs"
+          git push origin "HEAD:$BRANCH"
 
       - name: Build the JupyterLite site
         run: python site.py
@@ -101,6 +90,13 @@ jobs:
     if: ${{ !cancelled() && needs.build.result == 'success' && github.ref == 'refs/heads/main' }}
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    # One deploy at a time, and never cancelled: that would leave the site half-published.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
