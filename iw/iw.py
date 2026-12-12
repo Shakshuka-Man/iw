@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import random
+import re
 import string
 import uuid
 from dataclasses import asdict, dataclass, field, fields, is_dataclass, MISSING
@@ -264,11 +265,20 @@ class TrackedItem:
 
     @property
     def variable_name(self) -> str:
-        """The item's handle: its `variableName` if one is set, otherwise the name lowercased with spaces
-        replaced by underscores. The engine derives `variableName` from the name, but the two can now
-        diverge -- a renamed item keeps its original handle -- so it is this, not the visible `name`, that
-        a `$`-script or a substitution refers to. (The raw `variableName` field may be None; this never is.)"""
-        return self.variableName or self.name.replace(" ", "_").lower()
+        """The item's handle: its `variableName` if one is set, otherwise derived from the name by the
+        engine's own rule -- "&" becomes "and", every run of characters other than letters, digits and
+        underscores becomes one underscore, leading and trailing underscores are stripped, and the result is
+        lowercased, so "Date & Time" is `date_and_time` and "NPC Details: Steve" is `npc_details_steve`. A
+        name starting with a digit gets a leading underscore; a name with nothing left is `item`. The engine
+        derives `variableName` from the name, but the two can now diverge -- a renamed item keeps its original
+        handle -- so it is this, not the visible `name`, that a `$`-script or a substitution refers to. (The
+        raw `variableName` field may be None; this never is.)"""
+        if self.variableName:
+            return self.variableName
+        name = re.sub(r"_+", "_", re.sub(r"[^a-zA-Z0-9_]", "_", self.name.replace("&", " and "))).strip("_").lower()
+        if name and name[0].isdigit():
+            name = "_" + name
+        return name or "item"
 
     def as_substitution(self, brackets: bool = True) -> str:
         """This item's `variable_name` wrapped as a `<<$...>>` substitution token -- the form used to

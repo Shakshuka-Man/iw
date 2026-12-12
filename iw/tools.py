@@ -1,4 +1,4 @@
-"""Convenience constructors for the two trigger payloads that are a trap to write by hand.
+"""Convenience constructors for the trigger payloads that are a trap to write by hand.
 
 `iw.iw` is a 1-1 reconstruction of the Infinite Worlds objects, and nothing more -- the engine has no
 helpers, so neither does it. This module is where the conveniences live instead, kept out of the model on
@@ -11,7 +11,12 @@ carries it. Write it by hand and you write the id twice, and nothing checks that
 wrong and the world loads perfectly and the trigger silently never fires.
 
 These take the item itself, so the id is written once, by us.
+
+Changing specialist instructions is the other trap: the engine wants every instruction set's override
+flag, including the ones the effect leaves alone, and its editor discards an effect that lacks one.
 """
+
+from dataclasses import asdict
 
 from .iw import (
     ConditionType,
@@ -22,6 +27,7 @@ from .iw import (
     TrackedItemAction,
     TriggerCondition,
     TriggerEffect,
+    VideoPromptInstructions,
 )
 
 
@@ -84,5 +90,31 @@ def tracked_item_is(
             "requiredValue": value,
             "trackedItemID": item_id,
             "textComparison": text_comparison,
+        },
+    )
+
+
+def change_specialist_instructions(
+    description: str | None = None,
+    evaluation: str | None = None,
+    summary: str | None = None,
+    video: VideoPromptInstructions | None = None,
+) -> TriggerEffect:
+    """An effect that replaces the specialist instructions passed and leaves the rest as they are. Each
+    replaces the whole of its instruction set: there is no appending. `<<...>>` markers are worked out once,
+    when the effect fires; write `<=...=>` for one that should stay current, as the world's own text does.
+
+    The ones not passed are written as the editor writes an unticked box: override false, text empty."""
+    return TriggerEffect(
+        type=EffectType.CHANGE_SPECIALIST_INSTRUCTIONS,
+        data={
+            "overrideDescription": description is not None,
+            "descriptionRequest": description or "",
+            "overrideEvaluation": evaluation is not None,
+            "evaluationRequest": evaluation or "",
+            "overrideSummary": summary is not None,
+            "summaryRequest": summary or "",
+            "overrideVideoPromptInstructions": video is not None,
+            "videoPromptInstructions": asdict(video or VideoPromptInstructions()),
         },
     )
