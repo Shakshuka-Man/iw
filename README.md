@@ -73,7 +73,7 @@ Requires Python 3.14 or newer.
 ```bash
 git clone <this repo> && cd iw
 python build.py --list                # what's in here
-python build.py tutorial_iw_5_triggers   # build one world -> out/tutorial_iw_5_triggers.json
+python build.py tutorial_iw_6_triggers   # build one world -> out/tutorial_iw_6_triggers.json
 python build.py                       # build them all
 ```
 

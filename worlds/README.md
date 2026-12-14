@@ -4,12 +4,12 @@ A world is a folder with a `world.py` in it that defines a module-level `world`.
 the three tutorials are grouped under `tutorial_iw/`, `tutorial_plot/` and `tutorial_advanced/`.
 
 A world's name is its folder's path, with the separators turned into underscores. So
-`tutorial_iw/5_triggers/` is the world `tutorial_iw_5_triggers`. That is what it builds to, and what you
+`tutorial_iw/6_triggers/` is the world `tutorial_iw_6_triggers`. That is what it builds to, and what you
 type to build it:
 
 ```bash
 python build.py --list                     # what's here, and where each one lives
-python build.py tutorial_iw_5_triggers     # build one -> out/tutorial_iw_5_triggers.json
+python build.py tutorial_iw_6_triggers     # build one -> out/tutorial_iw_6_triggers.json
 python build.py                            # build them all
 ```
 
@@ -42,7 +42,7 @@ By name, though, never `from . import`. `world.py` is *also the notebook*, and w
 is top-level code with no package to be relative to, so a relative import there raises.
 
 This has a consequence. A world with a package must have a folder name that is a Python identifier
-(`starlit_frontiers`, not `5_triggers`), because that name is an import. A single-file world is under no
+(`starlit_frontiers`, not `6_triggers`), because that name is an import. A single-file world is under no
 such obligation, which is why the tutorials can lead with a digit.
 
 ## The tutorials

@@ -1,18 +1,19 @@
 # Tutorial 1 — `iw`: the data model
 
-This is the first of three tutorials. It covers `iw`, the layer that mirrors the engine's world format: the world itself, the cast, instruction blocks, keyword blocks, tracked items, triggers. All five build one world — a lighthouse on an uninhabited rock in the Outer Hebrides, an eighteen-month posting, and a keeper who will not be able to tell whether the island is haunted or they are simply coming apart. [Tutorial 2](tutorial-2-advanced.md) is what this is *worth* — the case for doing any of this in Python rather than in the engine's own editor. [Tutorial 3](tutorial-3-plot.md) covers `plot`, a compiler for story structure built on top of both.
+This is the first of three tutorials. It covers `iw`, the layer that mirrors the engine's world format: the world itself, the cast, instruction blocks, keyword blocks, tracked items, triggers, and how to bring the changes you make in the editor back into code. All six build one world — a lighthouse on an uninhabited rock in the Outer Hebrides, an eighteen-month posting, and a keeper who will not be able to tell whether the island is haunted or they are simply coming apart. [Tutorial 2](tutorial-2-advanced.md) is what this is *worth* — the case for doing any of this in Python rather than in the engine's own editor. [Tutorial 3](tutorial-3-plot.md) covers `plot`, a compiler for story structure built on top of both.
 
-Five worlds, each adding one idea to the last. **Every one of them is a notebook you can run in your browser** — nothing to install. This page is the same material as a single read-through.
+Six worlds, each adding one idea to the last. **Every one of them is a notebook you can run in your browser** — nothing to install. This page is the same material as a single read-through.
 
 Each notebook has the same three parts: an **input** (which world to start from), a **transformation** (the lesson), and an **output** (save the result). Leave the input alone to follow along, or point it at a world of your own and the lesson is applied to *that* instead.
 
 | | notebook | the idea |
 |---|---|---|
 | 1 | `tutorial_iw_1_simple_world` | A simple world |
-| 2 | `tutorial_iw_2_instruction_blocks` | Extra instruction blocks and keyword instruction blocks (EIBs and KIBs) |
-| 3 | `tutorial_iw_3_characters` | Characters |
-| 4 | `tutorial_iw_4_tracked_items` | Tracked items |
-| 5 | `tutorial_iw_5_triggers` | Triggers |
+| 2 | `tutorial_iw_2_from_the_editor` | From the editor back to code |
+| 3 | `tutorial_iw_3_instruction_blocks` | Extra instruction blocks and keyword instruction blocks (EIBs and KIBs) |
+| 4 | `tutorial_iw_4_characters` | Characters |
+| 5 | `tutorial_iw_5_tracked_items` | Tracked items |
+| 6 | `tutorial_iw_6_triggers` | Triggers |
 
 ## Tutorial 1 — A simple world
 
@@ -140,10 +141,95 @@ We have only covered the basics of world editing here. To learn more:
 - The **`iw` reference** at `docs/iw.md` lists every object, every attribute, the type it takes and what
   it is for, plus every enum member with a line of code using it. Its structure is generated from the
   library, so it is never out of date.
-- Or carry on with the rest of these tutorials. **Next:** `tutorial_iw_2_instruction_blocks` — the
-  island itself, and the keyword blocks that make it deep for free.
+- Or carry on with the rest of these tutorials. **Next:** `tutorial_iw_2_from_the_editor` — bringing the
+  changes you make in the editor back into your code.
 
-## Tutorial 2 — Extra instruction blocks and keyword instruction blocks (EIBs and KIBs)
+## Tutorial 2 — From the editor back to code
+
+You won't do everything in Python. Once the world is in Infinite Worlds, the editor is the quickest place to
+generate a cover image, reword the instructions while you playtest, or add a tracked item you turn out to need.
+But then the world in Infinite Worlds and the world your code builds have drifted apart, and the next build
+from your code would quietly throw those changes away.
+
+`iw.codegen.generate` brings them back. Give it the JSON of the world as it should be, exported from the
+editor, and it writes the Python for it. Give it your own world as well, and it writes only what changed.
+
+`export.json`, beside this notebook, stands in for that export: it is the world built further down, after a
+few changes of the kind you would make in the editor.
+
+```python
+import pathlib
+
+import iw
+
+# This notebook's folder, whether it runs as a notebook or as a script.
+FOLDER = pathlib.Path(__file__).parent if "__file__" in globals() else pathlib.Path.cwd()
+EXPORT = (FOLDER / "export.json").read_text()
+```
+
+### A world made in the editor
+
+With only the JSON, you get the code for the whole world. It starts from an empty `iw.World()` and builds it
+up in sections, each using only what the sections above it made, so a tracked item comes before the
+instructions that mention it. Ids are left out, because each object gets a new one when the code runs. Where a
+text names a tracked item, the code goes through the item's variable, `{days_on_the_island.as_substitution()}`,
+so renaming the item in your code renames it in the text too.
+
+```python
+print(iw.codegen.generate(EXPORT))
+```
+
+Paste that into a notebook of your own, and from then on the world is built in Python.
+
+### A world your code builds
+
+More often, the world started here. This is the world as our code builds it, before it went to the editor:
+
+```python
+world = iw.World(
+    title="Bones in the Ocean",
+    description="A psychological horror: you keep the lighthouse on an uninhabited island, alone, and the "
+                "isolation is wearing you down.",
+    instructions="This adventure is a psychological horror set on Rona, an uninhabited island in the Outer "
+                 "Hebrides. I am the newly appointed lighthouse keeper, alone for six months.",
+    firstInput="I step off the boat, onto the beach, feeling the shale crunch underfoot.",
+    skills=["Mechanics", "Mental Resilience"],
+)
+```
+
+Give `generate` this world as well, and it writes only what is different:
+
+```python
+code = iw.codegen.generate(EXPORT, world)
+print(code)
+```
+
+The changes are statements on `world`, in the same sections. Objects are matched by name, so the ids the editor
+kept don't matter. What the editor added is defined in full, what it deleted is removed, and a changed text,
+like the instructions here, is written out whole.
+
+In your own project, paste them in after the world is assembled and before it is saved, and then, if you like,
+move each change into the code that makes that object. Here, we run them instead, and ask again: nothing is left
+to change.
+
+```python
+exec(code)
+print(iw.codegen.generate(EXPORT, world))
+```
+
+### Output
+
+```python
+print(world.summary())
+pathlib.Path("bones_in_the_ocean_from_the_editor.json").write_text(world.to_json())
+```
+
+### Where to go next
+
+**Next:** `tutorial_iw_3_instruction_blocks` — the island itself, and the keyword blocks that make it deep for
+free.
+
+## Tutorial 3 — Extra instruction blocks and keyword instruction blocks (EIBs and KIBs)
 
 Often, you want to provide instructions to the storyteller AI that are not relevant every turn.
 If they were to be provided every turn, then this would potentially cost a lot of credits.
@@ -301,7 +387,7 @@ print(world.summary())
 pathlib.Path("bones_in_the_ocean_with_shipwrecks.json").write_text(world.to_json())
 ```
 
-## Tutorial 3 — Characters
+## Tutorial 4 — Characters
 
 In order to play a world, we need to play as a character in that world. Although you can leave this section empty
 when defining a world, when you actually play the world a default character will be generated, which probably won't
@@ -399,7 +485,7 @@ print(world.summary())
 pathlib.Path("bones_in_the_ocean_with_characters.json").write_text(world.to_json())
 ```
 
-## Tutorial 4 — Tracked items
+## Tutorial 5 — Tracked items
 
 So far, we have been constructing a world about the player's fraying sanity, and how it will change over time.
 However, before now we have been relying on the storyteller AI's vibes to keep track of this between turns.
@@ -455,7 +541,7 @@ print(world.summary())
 pathlib.Path("bones_in_the_ocean_with_tracked_items.json").write_text(world.to_json())
 ```
 
-## Tutorial 5 — Triggers
+## Tutorial 6 — Triggers
 
 In the last tutorial, we went over how to create tracked items to track how the player's sanity changes over time
 Now, we will set up some triggers so we can change how the world operates as the player's sanity changes.

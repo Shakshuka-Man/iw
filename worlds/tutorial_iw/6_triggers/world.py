@@ -1,5 +1,5 @@
 # %% [markdown]
-# # Tutorial 5 — Triggers
+# # Tutorial 6 — Triggers
 #
 # In the last tutorial, we went over how to create tracked items to track how the player's sanity changes over time
 # Now, we will set up some triggers so we can change how the world operates as the player's sanity changes.

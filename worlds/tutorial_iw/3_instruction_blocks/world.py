@@ -1,5 +1,5 @@
 # %% [markdown]
-# # Tutorial 2 — Extra instruction blocks and keyword instruction blocks (EIBs and KIBs)
+# # Tutorial 3 — Extra instruction blocks and keyword instruction blocks (EIBs and KIBs)
 #
 # Often, you want to provide instructions to the storyteller AI that are not relevant every turn.
 # If they were to be provided every turn, then this would potentially cost a lot of credits.

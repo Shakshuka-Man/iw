@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate the references from the library itself.
 
-    python reference.py                    # regenerate docs/iw.md, docs/plot.md, reference-tools.md
+    python reference.py                    # regenerate docs/iw.md, docs/plot.md, reference-tools.md, reference-codegen.md
     python reference.py --check            # fail if any is out of date (for CI)
     python reference.py --check-examples   # evaluate every example in the notes
 
@@ -35,6 +35,7 @@ sys.path.insert(0, str(ROOT))
 from iw import iw as iw_module  # noqa: E402
 from iw import plot as plot_module  # noqa: E402
 from iw import tools as tools_module  # noqa: E402
+from iw import codegen as codegen_module  # noqa: E402
 import reference_notes  # noqa: E402
 import reference_notes_plot  # noqa: E402
 
@@ -75,6 +76,27 @@ PAGES = [
             "\n"
             "The basic tutorials build triggers from the raw `iw` objects; the advanced tutorials reach "
             "for these once writing them by hand stops scaling."
+        ),
+    },
+    {
+        "path": DOCS / "reference-codegen.md",
+        "module": codegen_module,
+        "title": "`iw.codegen` — from a world's JSON back to code",
+        "intro": (
+            "For the round trip through the editor: you build a world here, paste it into Infinite Worlds, "
+            "change things there (a generated cover image, a reworded block, a new tracked item), and want "
+            "those changes in your code. Export the world and give its JSON to `generate`.\n"
+            "\n"
+            "```python\n"
+            "export = pathlib.Path(\"my_world_export.json\").read_text()\n"
+            "print(iw.codegen.generate(export))          # the code for the whole world\n"
+            "print(iw.codegen.generate(export, world))   # only what changed, for the world your code builds\n"
+            "```\n"
+            "\n"
+            "The code uses the `iw` objects only, so what an engine such as `plot` built comes back as the "
+            "objects it built. Ids are left out: each object gets a fresh one when the code runs, and a "
+            "reference to an object goes through its variable (`trackedItemID=supplies.id`). "
+            "[Tutorial 1, notebook 2](../worlds/tutorial_iw/2_from_the_editor/world.ipynb) shows both uses."
         ),
     },
 ]

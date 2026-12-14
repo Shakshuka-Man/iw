@@ -21,3 +21,6 @@ venv/
 
 # Stray logs from unrelated local tooling
 logs/
+
+# Prototype worlds, not ready to share yet.
+/prototypes/

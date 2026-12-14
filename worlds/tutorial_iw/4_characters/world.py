@@ -1,5 +1,5 @@
 # %% [markdown]
-# # Tutorial 3 — Characters
+# # Tutorial 4 — Characters
 #
 # In order to play a world, we need to play as a character in that world. Although you can leave this section empty
 # when defining a world, when you actually play the world a default character will be generated, which probably won't

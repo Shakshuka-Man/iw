@@ -125,5 +125,5 @@ print(f"reloaded and renamed to: {world.title!r}")
 # - The **`iw` reference** at `docs/iw.md` lists every object, every attribute, the type it takes and what
 #   it is for, plus every enum member with a line of code using it. Its structure is generated from the
 #   library, so it is never out of date.
-# - Or carry on with the rest of these tutorials. **Next:** `tutorial_iw_2_instruction_blocks` — the
-#   island itself, and the keyword blocks that make it deep for free.
+# - Or carry on with the rest of these tutorials. **Next:** `tutorial_iw_2_from_the_editor` — bringing the
+#   changes you make in the editor back into your code.

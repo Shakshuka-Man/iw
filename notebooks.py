@@ -7,10 +7,10 @@
 **A world's `world.py` is the source of truth.** It is written once, in the jupytext "percent" format --
 `# %%` starts a code cell, `# %% [markdown]` a prose cell -- and that one file is:
 
-    worlds/tutorial_iw/5_triggers/world.py
-        |-- notebooks.py --> out/notebooks/worlds/tutorial_iw/5_triggers/world.ipynb  (JupyterLite)
+    worlds/tutorial_iw/6_triggers/world.py
+        |-- notebooks.py --> out/notebooks/worlds/tutorial_iw/6_triggers/world.ipynb  (JupyterLite)
         |               `--> docs/tutorial-*.md                  the tutorial page (-> .wiki)
-        `-- build.py     --> out/tutorial_iw_5_triggers.json     the world itself
+        `-- build.py     --> out/tutorial_iw_6_triggers.json     the world itself
 
 The notebook stays in the world's own folder, so the site's file browser is this `worlds/` tree, folder
 for folder. Only the world *JSON* takes the long flattened name -- it is the one thing that leaves.
@@ -64,14 +64,15 @@ PAGES = [
         "intro": (
             "This is the first of three tutorials. It covers `iw`, the layer that mirrors the engine's "
             "world format: the world itself, the cast, instruction blocks, keyword blocks, tracked "
-            "items, triggers. All five build one world — a lighthouse on an uninhabited rock in the "
+            "items, triggers, and how to bring the changes you make in the editor back into code. "
+            "All six build one world — a lighthouse on an uninhabited rock in the "
             "Outer Hebrides, an eighteen-month posting, and a keeper who will not be able to tell "
             "whether the island is haunted or they are simply coming apart. "
             "[Tutorial 2](tutorial-2-advanced.md) is what this is *worth* — the case for doing any of "
             "this in Python rather than in the engine's own editor. [Tutorial 3](tutorial-3-plot.md) "
             "covers `plot`, a compiler for story structure built on top of both.\n"
             "\n"
-            "Five worlds, each adding one idea to the last. **Every one of them is a notebook you can "
+            "Six worlds, each adding one idea to the last. **Every one of them is a notebook you can "
             "run in your browser** — nothing to install. This page is the same material as a single "
             "read-through.\n"
             "\n"
@@ -82,10 +83,11 @@ PAGES = [
         ),
         "worlds": [
             "tutorial_iw_1_simple_world",
-            "tutorial_iw_2_instruction_blocks",
-            "tutorial_iw_3_characters",
-            "tutorial_iw_4_tracked_items",
-            "tutorial_iw_5_triggers",
+            "tutorial_iw_2_from_the_editor",
+            "tutorial_iw_3_instruction_blocks",
+            "tutorial_iw_4_characters",
+            "tutorial_iw_5_tracked_items",
+            "tutorial_iw_6_triggers",
         ],
     },
     {
