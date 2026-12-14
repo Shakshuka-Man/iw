@@ -1,5 +1,5 @@
 # %% [markdown]
-# # Tutorial 4 — Tracked items
+# # Tutorial 5 — Tracked items
 #
 # So far, we have been constructing a world about the player's fraying sanity, and how it will change over time.
 # However, before now we have been relying on the storyteller AI's vibes to keep track of this between turns.

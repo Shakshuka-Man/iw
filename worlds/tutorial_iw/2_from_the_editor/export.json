@@ -1,0 +1,78 @@
+{
+    "favorite": false,
+    "title": "Bones in the Ocean",
+    "description": "A psychological horror. Six months alone keeping the light on Rona, and the island is getting into your head.",
+    "background": "",
+    "instructions": "This adventure is a psychological horror set on Rona, an uninhabited island in the Outer Hebrides. I am the newly appointed lighthouse keeper, alone for six months.\n\nToday is day <<$days_on_the_island>> of my posting.",
+    "authorStyle": "",
+    "recommendedAIModel": null,
+    "firstInput": "I step off the boat, onto the beach, feeling the shale crunch underfoot.",
+    "objective": "",
+    "imageModel": "manticore",
+    "imageStyle": "photo_1",
+    "illustrationStyleNonCharacterLowPriority": "",
+    "illustrationStyleNonCharacterHighPriority": "",
+    "illustrationStyleCharacterLowPriority": "",
+    "illustrationStyleCharacterHighPriority": "",
+    "imageStyleCharacterPre": "",
+    "imageStyleCharacterPost": "",
+    "imageStyleNonCharacterPre": "",
+    "imageStyleNonCharacterPost": "",
+    "nsfw": false,
+    "mature": false,
+    "contentWarnings": "",
+    "enableAISpecificInstructionBlocks": false,
+    "previewImage": "https://example.com/bones-in-the-ocean-cover.png",
+    "fullSizePreviewImage": "https://example.com/bones-in-the-ocean-cover-full.png",
+    "previewImageOptions": [
+        "https://example.com/bones-in-the-ocean-cover.png"
+    ],
+    "fullSizePreviewImageOptions": [
+        "https://example.com/bones-in-the-ocean-cover-full.png"
+    ],
+    "currentPreviewImageIndex": 0,
+    "imagePromptDetails": {
+        "illustrGenre": "",
+        "illustrClothes": "",
+        "illustrSetting": "",
+        "illustrSubject": "",
+        "illustrAppearance": "",
+        "illustrIsCharacter": true,
+        "illustrExpressionPosition": ""
+    },
+    "permissionsOnceShared": {
+        "sharing": true,
+        "editing": true
+    },
+    "allowChangeCharacterName": true,
+    "allowChangeCharacterDescription": true,
+    "allowChangeCharacterSkills": false,
+    "allowChangeCharacterItemValues": false,
+    "allowChangeCharacterPortrait": true,
+    "allowChangeCharacterNewPortrait": true,
+    "schemaVersion": 2.6,
+    "skills": [
+        "Mechanics",
+        "Mental Resilience"
+    ],
+    "hideSkillSystem": false,
+    "possibleCharacters": [],
+    "triggerEvents": [],
+    "victoryCondition": null,
+    "defeatCondition": null,
+    "conditions": [],
+    "trackedItems": [
+        {
+            "name": "Days on the Island",
+            "id": "dffx1kVZ",
+            "dataType": "number",
+            "visibility": "everyone",
+            "description": "",
+            "updateInstructions": "Add one at the start of each new day.",
+            "initialValue": "1",
+            "initialValueBasedOnPC": "same",
+            "autoUpdate": true,
+            "positionInList": 0
+        }
+    ]
+}

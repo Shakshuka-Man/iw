@@ -57,13 +57,14 @@ advanced projects and a showcase of what these tools can achieve.
 
 ## Reference documents
 
-There are three reference pages, and they are here on the drive. Open them beside a notebook while you work.
+There are four reference pages, and they are here on the drive. Open them beside a notebook while you work.
 
 | |                                                                                                                                  |
 |---|----------------------------------------------------------------------------------------------------------------------------------|
 | [**`iw` reference**](docs/iw.md) | Every object in `iw`, every attribute with its type, default and purpose, and every enum member with a line of code using it. |
 | [**`plot` reference**](docs/plot.md) | The same for the plot compiler, plus what it emits, what it refuses to emit, and why.                                         |
 | [**`iw.tools` helpers**](docs/reference-tools.md) | Additional functions that do not map directly to IW objects but help in the construction of advanced worlds.                     |
+| [**`iw.codegen`**](docs/reference-codegen.md) | `generate`: the Python for a world's JSON, such as an export from the editor, or for only what changed in it.                     |
 
 Each page is one document: the structure is generated from the library itself, so it cannot be out of
 date, and what each field is *for* sits in the row beside it.
@@ -116,7 +117,7 @@ open that folder instead**.
 ```bash
 git clone https://github.com/Shakshuka-Man/iw.git && cd iw
 python build.py --list                       # every world, and where it lives
-python build.py tutorial_iw_5_triggers       # build one -> out/tutorial_iw_5_triggers.json
+python build.py tutorial_iw_6_triggers       # build one -> out/tutorial_iw_6_triggers.json
 python build.py                              # build them all
 ```
 

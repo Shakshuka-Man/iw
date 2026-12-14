@@ -17,12 +17,13 @@ Click a title to open it.
 | | notebook | what it covers |
 |---|---|---|
 | 1 | [**1_simple_world**](1_simple_world/world.ipynb) | Creating the simplest version of the world from scratch. |
-| 2 | [**2_instruction_blocks**](2_instruction_blocks/world.ipynb) | Extra instruction blocks and keyword instruction blocks. |
-| 3 | [**3_characters**](3_characters/world.ipynb) | Creating playable characters and NPCs. |
-| 4 | [**4_tracked_items**](4_tracked_items/world.ipynb) | How to create and maintain tracked items. |
-| 5 | [**5_triggers**](5_triggers/world.ipynb) | Creating triggers to alter the world as it is played. |
+| 2 | [**2_from_the_editor**](2_from_the_editor/world.ipynb) | Turning the changes you make in the editor back into code. |
+| 3 | [**3_instruction_blocks**](3_instruction_blocks/world.ipynb) | Extra instruction blocks and keyword instruction blocks. |
+| 4 | [**4_characters**](4_characters/world.ipynb) | Creating playable characters and NPCs. |
+| 5 | [**5_tracked_items**](5_tracked_items/world.ipynb) | How to create and maintain tracked items. |
+| 6 | [**6_triggers**](6_triggers/world.ipynb) | Creating triggers to alter the world as it is played. |
 
-If you prefer, the [tutorial page](../../docs/tutorial-1-iw.md) combines these five tutorials into a single document.
+If you prefer, the [tutorial page](../../docs/tutorial-1-iw.md) combines these six tutorials into a single document.
 
 ## Reference
 

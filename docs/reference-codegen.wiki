@@ -1,0 +1,19 @@
+''Generated from the source by <code>reference.py</code>. Do not edit -- edit the library and re-run.''
+
+For the round trip through the editor: you build a world here, paste it into Infinite Worlds, change things there (a generated cover image, a reworded block, a new tracked item), and want those changes in your code. Export the world and give its JSON to <code>generate</code>.
+
+<syntaxhighlight lang="python">
+export = pathlib.Path("my_world_export.json").read_text()
+print(iw.codegen.generate(export))          # the code for the whole world
+print(iw.codegen.generate(export, world))   # only what changed, for the world your code builds
+</syntaxhighlight>
+
+The code uses the <code>iw</code> objects only, so what an engine such as <code>plot</code> built comes back as the objects it built. Ids are left out: each object gets a fresh one when the code runs, and a reference to an object goes through its variable (<code>trackedItemID=supplies.id</code>). [../worlds/tutorial_iw/2_from_the_editor/world.ipynb Tutorial 1, notebook 2] shows both uses.
+
+== The objects ==
+
+== The functions ==
+
+=== <code>generate(target: str, world: World | None = None) -&gt; str</code> ===
+
+The Python that gives the world whose JSON is <code>target</code>, such as an export from the editor: statements on <code>world</code>, the world your code builds, in sections. Without <code>world</code>, or with an empty one, the code starts from <code>world = iw.World()</code> and builds the whole world; with one, it makes only the changes, to go after the world is assembled and before it is saved. Objects are matched by name, then by id; effects, conditions and other unnamed objects by position. A changed text is written out in full, with each tracked item it names written through the item's variable: <code>f"I have {gold.as_substitution()}"</code>.

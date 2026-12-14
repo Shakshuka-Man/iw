@@ -13,8 +13,8 @@ it. Folders can nest as deep as you like; the two tutorials are grouped under `w
 `worlds/tutorial_plot/`.
 
 A world's **name** is its folder's path under `worlds/`, with the separators turned into underscores:
-`worlds/tutorial_iw/5_triggers/` is `tutorial_iw_5_triggers`. That is what you type to build it. It is
-also the name most worlds save their JSON under (`out/tutorial_iw_5_triggers.json`) -- a saved file wants
+`worlds/tutorial_iw/6_triggers/` is `tutorial_iw_6_triggers`. That is what you type to build it. It is
+also the name most worlds save their JSON under (`out/tutorial_iw_6_triggers.json`) -- a saved file wants
 to be self-describing, because it ends up in a downloads folder with no tree around it, and the long name
 does that job. But a world whose *title* already says what it is can simply save under that
 (`bones_in_the_ocean.json`); the only rule is that no two worlds write the same file into `out/`.

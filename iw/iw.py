@@ -678,8 +678,11 @@ class World:
 
     @classmethod
     def from_dict(cls, data: dict) -> World:
-        # Re-seed the ID generator with the hash of the data to avoid ID collisions
-        _id.seed(int(hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest(), 16))
+        # Move the ID generator to a new sequence, from the data and from where the generator is now. From the
+        # data, so new objects don't repeat the ids of a world built from the same sequence; from where it is
+        # now, so loading the same data again doesn't rewind it and repeat the ids made after the first load.
+        digest = int(hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest(), 16)
+        _id.seed(digest ^ _id._rng.getrandbits(256))
         return _build(cls, data)
 
     @classmethod
