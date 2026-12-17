@@ -45,7 +45,7 @@ Each plotline gets, namespaced by its `name`:
 - a hidden per-turn **change gate** (`<name> Change`) so the plot advances at most once per turn;
 - a pool of **situation slots**, each a pair of tracked items: `<name> Situation N Info` (text, `N/A`
   while idle) names the situation the slot is watching for, and `<name> Situation N Trigger` (a number,
-  0) is what a transition fires on. While the current stage uses a slot, its trigger is hidden,
+  0) is what a transition fires on. While the current stage uses a slot, its trigger is AI-only,
   AI-updated, and told to become 1 when that situation is true; idle, it is boring and not updated. So
   the AI only ever updates a small fixed number of items per turn, not one per scenario in the plot.
 
