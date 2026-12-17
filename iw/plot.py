@@ -162,7 +162,7 @@ class _SituationSlot:
         return tools.tracked_item_is(self.trigger, "1", iw.Inequality.AT_LEAST)
 
     def watch(self, situation: str | None) -> list[iw.TriggerEffect]:
-        """Effects pointing the slot at `situation`: its info shows it, and its trigger is made hidden
+        """Effects pointing the slot at `situation`: its info shows it, and its trigger is made AI-only
         (not boring) and AI-updated, with instructions to become 1 when the situation is true. Given
         None, the slot goes idle: info "N/A", trigger boring and no longer AI-updated. Its update
         instructions are then left as they were -- with auto-update off they do nothing.
